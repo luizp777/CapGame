@@ -57,19 +57,23 @@ export class AssetLoader {
     return tex;
   }
 
-  public getEnemyTexture(kind: EnemyKind, pose: EnemyPose): THREE.Texture {
-    const key = `enemy_${kind}_${pose}`;
+  public getEnemyTexture(
+    kind: EnemyKind,
+    pose: EnemyPose,
+    guardBroken = false
+  ): THREE.Texture {
+    const key = `enemy_${kind}_${pose}_${guardBroken ? 'gb' : 'g'}`;
     const cached = this.textureCache.get(key);
     if (cached) return cached;
 
-    const tex = this.toPixelTexture(generateHydraEnemyCanvas(kind, pose));
+    const tex = this.toPixelTexture(generateHydraEnemyCanvas(kind, pose, guardBroken));
     this.textureCache.set(key, tex);
     return tex;
   }
 
   public getRedSkullTexture(
     phase: 1 | 2,
-    pose: 'idle' | 'walk' | 'attack' | 'cast' | 'stagger' | 'down'
+    pose: 'idle1' | 'idle2' | 'walk' | 'attack' | 'cast' | 'stagger' | 'down'
   ): THREE.Texture {
     const key = `redskull_p${phase}_${pose}`;
     const cached = this.textureCache.get(key);

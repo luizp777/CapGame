@@ -1,5 +1,13 @@
 import { SoundManager } from '../audio/SoundManager';
 import { BALANCE, DifficultyLevel } from '../config/balance';
+import { HapticsManager } from '../engine/Haptics';
+import {
+  BindableAction,
+  cloneKeyBindings,
+  DEFAULT_KEY_BINDINGS,
+  rebindPrimaryKey,
+} from '../engine/InputBuffer';
+import { InputManager } from '../engine/InputManager';
 import { CameraController, ShakeMode } from '../render/CameraController';
 import { GraphicsQuality, RendererHD2D } from '../render/RendererHD2D';
 import {
@@ -11,6 +19,7 @@ import {
   saveSettings,
   saveStageProgress,
 } from './Storage';
+import { TouchControls, TouchMode } from './TouchControls';
 
 export type ScreenMode = 'TITLE' | 'PLAYING' | 'PAUSE' | 'GAMEOVER' | 'STAGE_CLEAR' | 'VICTORY';
 
@@ -172,6 +181,7 @@ export class Menus {
         <div class="hq-tabs">
           <button class="hq-tab active" id="tab-controls">MOVE LIST</button>
           <button class="hq-tab" id="tab-options">ÁUDIO & CONFORTO</button>
+          <button class="hq-tab" id="tab-rebind">CONTROLES & MOBILE</button>
         </div>
         <div id="pause-body"></div>
         <div class="hq-btn-row">
@@ -184,10 +194,24 @@ export class Menus {
     const body = this.root.querySelector('#pause-body')!;
     const tabControls = this.root.querySelector('#tab-controls')!;
     const tabOptions = this.root.querySelector('#tab-options')!;
+    const tabRebind = this.root.querySelector('#tab-rebind')!;
+
+    let activeRebindCleanup: (() => void) | null = null;
+    const cancelPendingRebind = () => {
+      activeRebindCleanup?.();
+      activeRebindCleanup = null;
+    };
+
+    const setActiveTab = (el: Element) => {
+      cancelPendingRebind();
+      tabControls.classList.remove('active');
+      tabOptions.classList.remove('active');
+      tabRebind.classList.remove('active');
+      el.classList.add('active');
+    };
 
     const renderControls = () => {
-      tabControls.classList.add('active');
-      tabOptions.classList.remove('active');
+      setActiveTab(tabControls);
       body.innerHTML = `
         <div class="hq-movelist">
           <div><b>Mover (X / Z):</b> WASD / Setas | Analógico / D-Pad</div>
@@ -204,8 +228,7 @@ export class Menus {
     };
 
     const renderOptions = () => {
-      tabOptions.classList.add('active');
-      tabControls.classList.remove('active');
+      setActiveTab(tabOptions);
       body.innerHTML = `
         <div class="hq-options-grid">
           <label>Volume SFX: <input type="range" id="opt-sfx" min="0" max="1" step="0.05" value="${this.settings.sfxVolume}"/></label>
@@ -252,19 +275,105 @@ export class Menus {
       });
     };
 
+    const actionLabels: Record<BindableAction, string> = {
+      moveLeft: 'Mover Esquerda',
+      moveRight: 'Mover Direita',
+      moveUp: 'Mover Cima (Z)',
+      moveDown: 'Mover Baixo (Z)',
+      attack: 'Ataque / Combo',
+      jump: 'Pular',
+      throw: 'Arremessar Escudo',
+      guard: 'Defesa / Parry',
+      bash: 'Shield Bash',
+      special: 'Charging Star',
+    };
+
+    const renderRebind = () => {
+      setActiveTab(tabRebind);
+      const rows = (Object.keys(actionLabels) as BindableAction[])
+        .map(
+          (act) => `
+          <div class="hq-rebind-row">
+            <span>${actionLabels[act]}</span>
+            <button class="hq-rebind-btn" data-rebind="${act}">${this.settings.keyBindings[act][0] ?? '-'}</button>
+          </div>`
+        )
+        .join('');
+
+      body.innerHTML = `
+        <div class="hq-options-grid">
+          <label>Controles Touch:
+            <select id="opt-touch">
+              <option value="auto" ${this.settings.touchMode === 'auto' ? 'selected' : ''}>Automático</option>
+              <option value="on" ${this.settings.touchMode === 'on' ? 'selected' : ''}>Sempre Ligado</option>
+              <option value="off" ${this.settings.touchMode === 'off' ? 'selected' : ''}>Desligado</option>
+            </select>
+          </label>
+          <label class="hq-check">
+            <input type="checkbox" id="opt-haptics" ${this.settings.hapticsEnabled ? 'checked' : ''}/>
+            Vibração Haptica (Gamepad / Mobile)
+          </label>
+          <hr style="border-color:#1e3a8a"/>
+          ${rows}
+          <button class="hq-btn" id="btn-reset-keys" style="padding:5px;font-size:11px">RESTAURAR PADRÃO</button>
+        </div>
+      `;
+
+      body.querySelector('#opt-touch')?.addEventListener('change', (e) => {
+        this.settings.touchMode = (e.target as HTMLSelectElement).value as TouchMode;
+        this.applyAndSave();
+      });
+      body.querySelector('#opt-haptics')?.addEventListener('change', (e) => {
+        this.settings.hapticsEnabled = (e.target as HTMLInputElement).checked;
+        this.applyAndSave();
+      });
+      body.querySelector('#btn-reset-keys')?.addEventListener('click', () => {
+        cancelPendingRebind();
+        this.settings.keyBindings = cloneKeyBindings(DEFAULT_KEY_BINDINGS);
+        this.applyAndSave();
+        renderRebind();
+      });
+
+      body.querySelectorAll<HTMLButtonElement>('[data-rebind]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          cancelPendingRebind();
+          const act = btn.dataset.rebind as BindableAction;
+          btn.textContent = 'Pressione...';
+          const onKey = (ev: KeyboardEvent) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            cancelPendingRebind();
+            if (ev.code !== 'Escape') {
+              const res = rebindPrimaryKey(this.settings.keyBindings, act, ev.code);
+              this.settings.keyBindings = res.bindings;
+              this.applyAndSave();
+            }
+            renderRebind();
+          };
+          activeRebindCleanup = () => {
+            window.removeEventListener('keydown', onKey, true);
+          };
+          window.addEventListener('keydown', onKey, true);
+        });
+      });
+    };
+
     renderControls();
     tabControls.addEventListener('click', renderControls);
     tabOptions.addEventListener('click', renderOptions);
+    tabRebind.addEventListener('click', renderRebind);
 
     const resumeBtn = this.root.querySelector('#btn-resume') as HTMLButtonElement | null;
     resumeBtn?.focus();
     resumeBtn?.addEventListener('click', () => {
+      cancelPendingRebind();
       this.sound.playSfx('menu_select');
       this.hide();
       this.callbacks.onResumeGame();
     });
 
     this.root.querySelector('#btn-quit')?.addEventListener('click', () => {
+      cancelPendingRebind();
       if (window.confirm('Deseja abandonar a missão atual e voltar ao Título?')) {
         this.callbacks.onQuitToTitle();
       }
@@ -384,7 +493,10 @@ export function applySettingsToSystems(
   settings: UserSettings,
   sound: SoundManager,
   renderer: RendererHD2D,
-  cam: CameraController
+  cam: CameraController,
+  haptics?: HapticsManager,
+  touch?: TouchControls,
+  input?: InputManager
 ): void {
   sound.sfxVolume = settings.sfxVolume;
   sound.bgmVolume = settings.bgmVolume;
@@ -394,4 +506,7 @@ export function applySettingsToSystems(
 
   renderer.setQuality(settings.quality);
   cam.shakeMode = settings.shakeMode;
+  if (haptics) haptics.enabled = settings.hapticsEnabled;
+  if (touch) touch.setMode(settings.touchMode);
+  if (input) input.bindings = settings.keyBindings;
 }

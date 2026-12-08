@@ -297,3 +297,108 @@ CapGame/
 | **Escopo de arte (muitas animações)** | Atraso para chegar no jogo jogável | Pipeline Híbrido Progressivo com sprites procedurais bem desenhados desde o dia 1, mantendo o `AssetLoader` desacoplado. |
 | **Autoplay bloqueado (Web Audio API)** | Jogo inicia mudo ou lança erro ao tocar BGM/SFX | Inicializar/resumir o `AudioContext` no `SoundManager` apenas após a primeira interação (clique/tecla) na Tela de Título. |
 | **Vazamento de memória WebGL** | Queda de performance ao trocar de fase ou repetir Boss Rush | `StageBuilder.unload()` executa `dispose()` explícito em geometrias, materiais e luzes da fase anterior, preservando o cache de texturas do `AssetLoader`. |
+
+---
+
+## 9. Plano de Upgrade Artístico — Personagens, Vilões & Retratos (Marco 6)
+
+### Abordagem Híbrida & Direção de Arte
+- **Proporções & Silhueta:** **Heroico Arcade 16-bit** (*Streets of Rage* / Capcom CPS-2 *Marvel Super Heroes*) — ombros largos, postura de combate atlética, escudo grande bem legível e acessórios marcantes por classe de inimigo.
+- **Retratos PNG (`public/assets/portraits/`):** 3 retratos pixel art 16-bit de alta qualidade em PNG para **Capitão América**, **Agente Peggy Carter** e **Caveira Vermelha**, carregados na `HUD.ts` (retrato do Capitão no card superior esquerdo) e na `DialogueBox.ts` (com fallback automático para o gerador procedural caso algum arquivo falte).
+- **Sprites de Gameplay em Alta Definição (`PixelSpriteGen.ts`):**
+  - **Resolução ampliada:** `48×48` para Capitão América e soldados comuns (`trooper`, `gunner`, `shock`); `64×64` para inimigos grandes (`heavy`, `subboss`) e **Caveira Vermelha**.
+  - **Contorno Automático (*Auto-Outline*):** Pós-processamento `O(W×H)` diretamente na matriz ASCII (1px escuro nas bordas externas antes de pintar no Canvas2D), destacando fortemente os personagens sobre os cenários 3D com geração em `< 1ms` por frame.
+  - **Sombreamento em 3 Tons:** Cada material (uniforme azul, armadura verde/cinza, pele, metal do escudo, crânio vermelho) utiliza *highlight*, *base* e *shadow*.
+  - **Contrato de Animações (`EntityView.ts` / `AssetLoader.ts`):**
+    - `idle1` / `idle2` (ciclo sutil de respiração e guarda).
+    - `walk1` / `walk2` / `walk3` / `walk4` (ciclo completo de 4 frames de caminhada com balanço de braços e pernas).
+    - Flag `guardBroken: boolean` para Soldado de Choque e Sub-chefe exibirem visualmente o escudo quebrado/ausente durante `STUNNED`.
+    - **Smear Frames de Combate:** Arcos luminosos brancos/azuis/vermelhos desenhados diretamente nos frames de `attack1..4`, `bash` e `charging`.
+    - **Feedback de Atordoamento (`stunned`):** Faíscas/estrelas girando sobre a cabeça em `STUNNED` / `STAGGER`.
+
+### Ficha Visual por Personagem (Pacote Completo)
+1. **Capitão América (`48×48`):** Capacete com "A" frontal e asinhas laterais bem recortadas, estrela de 5 pontas no peito, escamas sutis nos ombros, listras abdominais vermelho/branco, cinto tático com fivela dourada, luvas e botas vermelhas com dobra (cuff) e escudo de Vibranium com brilho metálico especular.
+2. **Soldado Raso da Hydra (`48×48`):** Capacete clássico verde-oliva com viseira verde-limão brilhante, ombreiras amarelas, suspensórios/cinto tático e mochila militar.
+3. **Atirador do Tesseract (`48×48`):** Uniforme azul-escuro tático, visor ciano luminoso, **mochila-reator do Tesseract** nas costas ligada por cabo brilhante ao rifle de energia.
+4. **Soldado de Choque (`48×48`):** Armadura pesada grafite/preta, capacete fechado com visor amarelo e **escudo balístico alto da Hydra** com insígnia vermelha central (que some/racha quando sofre *Guard Break*).
+5. **Brute Pesado (`64×64`):** Exoesqueleto largo com ombreiras gigantes, tubulações laranjas industriais, visor vermelho intimidador e manoplas metálicas massivas.
+6. **Sub-Chefe — Exo-Flammenwerfer (`64×64`):** Armadura carmesim de comando com tanques de energia/combustível nas costas, elmo com crista metálica e escudo-canhão frontal energizado.
+7. **Caveira Vermelha (`64×64`):** Crânio vermelho sombreado com cavidades oculares profundas e maxilar marcado, sobretudo longo preto/carmesim com gola alta, ombreiras douradas e braçadeira da Hydra; **Fase 1** com Pistola Luger do Tesseract e **Fase 2** com **olhos brilhando ciano, Cubo do Tesseract brilhante na mão e aura cósmica azul**.
+
+### Critérios de Aceite do Marco 6
+- Retratos PNG integrados na `HUD` e `DialogueBox` sem quebra de layout na viewport 16:9.
+- Todos os 7 personagens renderizados em `48×48` / `64×64` com contorno automático, 3 tons, 4 frames de caminhada e smear frames.
+- `npm test` (38+ testes) e `npm run build` 100% verdes.
+
+---
+
+## 10. Plano de Melhorias de Controles & Suporte Mobile (Marco 7)
+
+### Controles Touch para Mobile/Tablet (`src/ui/TouchControls.ts`)
+- **Joystick Virtual Flutuante (Lado Esquerdo):**
+  - Surge sob o ponto de toque do polegar esquerdo (sem precisar acertar um centro fixo), traduzindo o deslocamento em movimento analógico suave nos eixos **X** e **Z** com *deadzone* configurável.
+- **Cluster Ergonômico em Arco (Lado Direito):**
+  - Botão principal **`ATK`** maior na base do polegar direito.
+  - Botões **`JUMP`**, **`SHIELD`**, **`PARRY/GUARD`** e **`BASH`** dispostos em arco ergonômico ao redor de `ATK`.
+  - Botão **`STAR` (Especial)** destacado que brilha e pulsa quando a barra de energia chega a 100%.
+  - Botão discreto de **`PAUSE`** e **`FULLSCREEN`** no topo.
+- **Multitouch Real & Safe Areas:** Implementado com **Pointer Events** (`pointerdown`, `pointermove`, `pointerup`, `pointercancel` com rastreamento de `pointerId`), permitindo segurar o joystick + segurar defesa + apertar dash simultaneamente sem conflito. Inclui `touch-action: none`, bloqueio de `contextmenu` (`preventDefault()` para evitar pop-up ao segurar `PARRY/GUARD`), bloqueio de zoom/scroll acidental e padding com `env(safe-area-inset-*)` para celulares com *notch* ou barra de gestos.
+
+### Adaptação Híbrida de Orientação (Landscape + Portrait)
+- **Modo Paisagem (Landscape):** O jogo ocupa a viewport panorâmica com os controles touch translúcidos sobrepostos nos cantos inferiores (e botão opcional para ativar Fullscreen API).
+- **Modo Retrato (Portrait):** A viewport `16:9` do jogo fica ancorada na metade superior da tela e o painel de controles touch (joystick + arco de botões) ocupa a área escura inferior — **100% jogável em pé sem tampar a ação**, estilo portátil.
+
+### Responsividade Universal, Haptics & Personalização (`InputBuffer.ts`, `InputManager.ts`, `Menus.ts`, `Storage.ts`)
+- **Input Buffering Puro (`src/engine/InputBuffer.ts` — ~120ms / 7 frames):** Módulo TS puro (zero dependência de `window`/DOM, 100% testável em Vitest) que armazena comandos de ataque, pulo, *Shield Bash*, arremesso e especial por até 7 frames e os dispara automaticamente no primeiro frame livre, eliminando sensação de input perdido.
+- **Detecção de 3 Dispositivos (`keyboard | gamepad | touch`):** `OnboardingPrompts` e dicas de diálogo adaptam os ícones automaticamente para Teclado, Gamepad ou Touch.
+- **Vibração Haptica:** Suporte a **Gamepad Rumble** (`gamepad.vibrationActuator`) e **`navigator.vibrate`** em celulares Android durante Parries Perfeitos, *Guard Breaks*, Explosões e *Charging Star*, com toggle liga/desliga salvo em `localStorage`.
+- **Remapeamento Livre de Teclas:** Aba dedicada no Menu de Pause permitindo clicar em qualquer ação e pressionar a nova tecla desejada, com detecção de conflitos e botão **Restaurar Padrão**.
+- **Toggle de Controles Touch:** Opção `Auto` (exibe em telas touch / após 1º toque), `Sempre Ligado` (útil para testar no PC) ou `Desligado` (útil em tablets com gamepad/teclado externo).
+
+### Critérios de Aceite do Marco 7
+- Testes unitários Vitest em ambiente Node cobrindo `InputBuffer.ts` (buffer de 7 frames) e remapeamento/conflitos de teclas.
+- Controles touch multitouch responsivos funcionando tanto em **Landscape** quanto em **Portrait**, sem scroll/zoom acidental.
+- Remapeamento de teclas, toggle de vibração e toggle touch persistidos em `localStorage`.
+- `npm test` e `npm run build` 100% verdes.
+
+---
+
+## 11. Plano de Upgrade Visual In-Game — Personagens 3D Low-Poly Articulados (Marco 8)
+
+### Direção Visual & Acabamento PBR
+- **Estética:** **Heroico Low-Poly Articulado com Texturas Pixel Art (`NearestFilter`) + Materiais PBR** (estilo *Minecraft Dungeons* / HD-2D 3D).
+- **Materiais Diferenciados:**
+  - *Uniformes / Tecido:* `MeshStandardMaterial` fosco (`roughness: 0.85, metalness: 0.05`) com texturas pixel art geradas em Canvas2D (estrela peitoral, listras abdominais, cinto, emblemas da Hydra).
+  - *Escudo de Vibranium & Armaduras:* acabamento metálico (`metalness: 0.72, roughness: 0.25`) refletindo as luzes dinâmicas do cenário.
+  - *Visores, Rifles & Cubo do Tesseract:* materiais emissivos de alta intensidade (`emissiveIntensity: 2.2+`) que acionam o `UnrealBloomPass` seletivamente.
+- **Sombras 3D Reais:** Todas as peças do rig projetam sombras reais (`castShadow = true`) sobre o chão 3D, eliminando a necessidade de `customDepthMaterial` de recorte alpha, mantendo ainda a sombra de contato circular sob os pés para leitura perfeita da profundidade Z.
+
+### Arquitetura do Rig Articulado (`src/render/CharacterRig3D.ts`)
+- Hierarquia de juntas (`THREE.Group`) compartilhada entre herói e vilões, com proporções parametrizadas por classe (`scale`, largura de ombros, altura):
+  - `root` → `body` (bobbing / inclinação / rotação `facing` suave em Y)
+    - `torso` (tronco em V + cinto + textura frontal pixel art)
+    - `head` (cabeça + capacete/asas 3D ou crânio 3D)
+    - `leftArm` / `rightArm` (pivô no ombro → braço + luva + slot de escudo/arma)
+    - `leftLeg` / `rightLeg` (pivô no quadril → perna + bota)
+    - `stunRing` (estrelas 3D girando sobre a cabeça quando em `STUNNED` / `STAGGER`)
+- **Animação Procedural Suave por Junta:**
+  - *Idle:* respiração vertical suave no torso e leve balanço nos braços.
+  - *Walk:* ciclo senoidal fluido de pernas e braços opostos com leve inclinação para frente.
+  - *Combo 4 Hits:* rotação do tronco + extensão alternada de `rightArm` (Jab), `leftArm` (Cruzado), avanço do escudo (Golpe de Escudo) e gancho ascendente (Uppercut).
+  - *Guard / Parry / Bash / Charging Star:* braço do escudo posicionado à frente do tronco; corpo inclinado em investida no Bash e *Charging Star*.
+  - *Jump / Air Attack:* joelhos dobrados no pulo e perna estendida em voadora.
+  - *Hurt / Downed:* inclinação para trás no impacto e rotação horizontal completa (`-Math.PI / 2`) quando derrubado no chão.
+
+### Ficha 3D por Personagem
+1. **Capitão América:** Capacete azul com asinhas 3D brancas laterais, peitoral texturizado com estrela + listras abdominais, luvas/botas vermelhas com dobra e **Escudo 3D de Vibranium** (cilindro fino chanfrado com textura circular) encaixado no braço esquerdo — que se oculta do braço e gira como disco 3D real no ar quando arremessado!
+2. **Soldado Raso da Hydra:** Capacete verde-oliva 3D com visor limão emissivo, mochila militar nas costas e ombreiras amarelas.
+3. **Atirador do Tesseract:** Mochila-reator ciano emissiva nas costas + rifle 3D de energia do Tesseract na mão direita com cano brilhante.
+4. **Soldado de Choque:** Armadura grafite com visor amarelo emissivo e **escudo balístico 3D alto** no braço esquerdo (que desaparece visualmente ao sofrer *Guard Break*).
+5. **Brute Pesado (`scale 1.35x`):** Ombreiras blindadas massivas, manoplas pesadas, visor vermelho emissivo e tubulações industriais laranjas nas costas.
+6. **Sub-Chefe — Exo-Flammenwerfer (`scale 1.45x`):** Armadura carmesim com crista no elmo, tanques energizados nas costas e escudo-canhão frontal 3D.
+7. **Caveira Vermelha (`scale 1.25x`):** Crânio vermelho 3D com cavidades oculares escuras (olhos brilhando ciano emissivo na Fase 2!), sobretudo militar longo preto/carmesim com gola alta e ombreiras douradas; **Fase 1** com Pistola Luger 3D e **Fase 2** com **Cubo do Tesseract 3D brilhante e girando** na mão!
+
+### Critérios de Aceite do Marco 8
+- Todos os 7 personagens + Escudo arremessado substituídos por rigs 3D articulados no `WorldView` (`EntityView.ts`), mantendo 100% da simulação pura (`src/sim/`) intacta.
+- Geometrias e materiais compartilhados reutilizados com `dispose()` limpo ao trocar de fase/resetar.
+- `npm test` (41+ testes) e `npm run build` 100% verdes, mantendo 60 FPS estáveis.

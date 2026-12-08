@@ -1,6 +1,8 @@
 import { DifficultyLevel } from '../config/balance';
+import { cloneKeyBindings, DEFAULT_KEY_BINDINGS, KeyBindings } from '../engine/InputBuffer';
 import { ShakeMode } from '../render/CameraController';
 import { GraphicsQuality } from '../render/RendererHD2D';
+import { TouchMode } from './TouchControls';
 
 export type RankGrade = 'S' | 'A' | 'B' | 'C';
 
@@ -13,6 +15,9 @@ export interface UserSettings {
   shakeMode: ShakeMode;
   reduceFlashes: boolean;
   difficulty: DifficultyLevel;
+  hapticsEnabled: boolean;
+  touchMode: TouchMode;
+  keyBindings: KeyBindings;
 }
 
 export interface ScoreRecord {
@@ -40,6 +45,9 @@ export const DEFAULT_SETTINGS: UserSettings = {
   shakeMode: 'normal',
   reduceFlashes: false,
   difficulty: 'avenger',
+  hapticsEnabled: true,
+  touchMode: 'auto',
+  keyBindings: cloneKeyBindings(DEFAULT_KEY_BINDINGS),
 };
 
 /** Carrega as configurações de áudio, qualidade e conforto visual do `localStorage`. */

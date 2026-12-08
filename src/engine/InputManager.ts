@@ -1,6 +1,19 @@
 import { PlayerInputSnapshot } from '../sim/entities/CaptainAmerica';
+import {
+  BufferedAction,
+  DEFAULT_KEY_BINDINGS,
+  InputBuffer,
+  KeyBindings,
+} from './InputBuffer';
 
-export type InputDevice = 'keyboard' | 'gamepad';
+export type InputDevice = 'keyboard' | 'gamepad' | 'touch';
+
+export interface TouchInputState {
+  moveX: number;
+  moveZ: number;
+  guardHeld: boolean;
+  justPressed: Record<BufferedAction, boolean>;
+}
 
 export interface InputCallbacks {
   onToggleDebug?: () => void;
@@ -14,23 +27,40 @@ export interface InputCallbacks {
 }
 
 /**
- * Gerencia Teclado + Gamepad API nativa com edge-trigger e detecção automática de dispositivo.
+ * Gerencia Teclado (com remapeamento), Gamepad API e Controles Touch com InputBuffer de 7 frames.
  */
 export class InputManager {
   private held = new Set<string>();
-  private justPressed = new Set<string>();
   private prevGamepadButtons: boolean[] = [];
   private callbacks: InputCallbacks;
+  public readonly buffer = new InputBuffer(7);
+  public bindings: KeyBindings;
   public activeDevice: InputDevice = 'keyboard';
+  private touchState: TouchInputState | null = null;
+  private isCapturingRebind = false;
 
-  constructor(callbacks: InputCallbacks = {}) {
+  constructor(callbacks: InputCallbacks = {}, initialBindings?: KeyBindings) {
     this.callbacks = callbacks;
+    this.bindings = initialBindings ?? { ...DEFAULT_KEY_BINDINGS };
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
     window.addEventListener('blur', this.handleBlur);
   }
 
+  public setCapturingRebind(capturing: boolean): void {
+    this.isCapturingRebind = capturing;
+  }
+
+  public setTouchState(state: TouchInputState): void {
+    this.touchState = state;
+  }
+
+  public notifyTouchActive(): void {
+    this.activeDevice = 'touch';
+  }
+
   private handleKeyDown = (e: KeyboardEvent): void => {
+    if (this.isCapturingRebind) return;
     this.activeDevice = 'keyboard';
     const code = e.code;
 
@@ -83,7 +113,19 @@ export class InputManager {
     }
 
     if (!this.held.has(code)) {
-      this.justPressed.add(code);
+      const actions: BufferedAction[] = [
+        'jump',
+        'attack',
+        'throw',
+        'guard',
+        'bash',
+        'special',
+      ];
+      for (const act of actions) {
+        if (this.bindings[act].includes(code)) {
+          this.buffer.push(act);
+        }
+      }
     }
     this.held.add(code);
   };
@@ -94,22 +136,11 @@ export class InputManager {
 
   private handleBlur = (): void => {
     this.held.clear();
-    this.justPressed.clear();
+    this.buffer.clear();
   };
 
   private isAnyHeld(codes: string[]): boolean {
     return codes.some((c) => this.held.has(c));
-  }
-
-  private consumeAnyPressed(codes: string[]): boolean {
-    let pressed = false;
-    for (const c of codes) {
-      if (this.justPressed.has(c)) {
-        this.justPressed.delete(c);
-        pressed = true;
-      }
-    }
-    return pressed;
   }
 
   private pollGamepad() {
@@ -132,67 +163,76 @@ export class InputManager {
     const dpadUp = btnPressed(12);
     const dpadDown = btnPressed(13);
 
-    const anyInput =
-      axX !== 0 ||
-      axY !== 0 ||
-      gp.buttons.some((b) => b.pressed);
+    const anyInput = axX !== 0 || axY !== 0 || gp.buttons.some((b) => b.pressed);
     if (anyInput) {
       this.activeDevice = 'gamepad';
     }
 
-    // Start (9) -> Pause, A (0) -> Dialogue advance
     if (btnJust(9)) this.callbacks.onTogglePause?.();
     if (btnJust(0)) this.callbacks.onDialogueAdvance?.();
 
-    const snap: PlayerInputSnapshot = {
-      moveX: axX !== 0 ? Math.sign(axX) : (dpadRight ? 1 : 0) - (dpadLeft ? 1 : 0),
-      moveZ: axY !== 0 ? Math.sign(axY) : (dpadDown ? 1 : 0) - (dpadUp ? 1 : 0),
-      jumpPressed: btnJust(0),   // A / Cruz
-      attackPressed: btnJust(2), // X / Quadrado
-      throwPressed: btnJust(1),  // B / Círculo
-      guardHeld: btnPressed(4),  // LB / L1
-      guardPressed: btnJust(4),
-      bashPressed: btnJust(5),   // RB / R1
-      specialPressed: btnJust(3), // Y / Triângulo
-    };
+    if (btnJust(0)) this.buffer.push('jump');
+    if (btnJust(2)) this.buffer.push('attack');
+    if (btnJust(1)) this.buffer.push('throw');
+    if (btnJust(4)) this.buffer.push('guard');
+    if (btnJust(5)) this.buffer.push('bash');
+    if (btnJust(3)) this.buffer.push('special');
+
+    const moveX = axX !== 0 ? Math.sign(axX) : (dpadRight ? 1 : 0) - (dpadLeft ? 1 : 0);
+    const moveZ = axY !== 0 ? Math.sign(axY) : (dpadDown ? 1 : 0) - (dpadUp ? 1 : 0);
+    const guardHeld = btnPressed(4);
 
     this.prevGamepadButtons = gp.buttons.map((b) => b.pressed);
-    return snap;
+    return { moveX, moveZ, guardHeld };
   }
 
   public sampleAndConsume(): PlayerInputSnapshot {
     const gp = this.pollGamepad();
 
-    const left = this.isAnyHeld(['KeyA', 'ArrowLeft']);
-    const right = this.isAnyHeld(['KeyD', 'ArrowRight']);
-    const up = this.isAnyHeld(['KeyW', 'ArrowUp']);
-    const down = this.isAnyHeld(['KeyS', 'ArrowDown']);
+    // Empurra comandos touch recém-pressionados para o mesmo InputBuffer
+    if (this.touchState) {
+      for (const act of [
+        'jump',
+        'attack',
+        'throw',
+        'guard',
+        'bash',
+        'special',
+      ] as BufferedAction[]) {
+        if (this.touchState.justPressed[act]) {
+          this.buffer.push(act);
+          this.touchState.justPressed[act] = false;
+        }
+      }
+    }
 
-    const kb: PlayerInputSnapshot = {
-      moveX: (right ? 1 : 0) - (left ? 1 : 0),
-      moveZ: (down ? 1 : 0) - (up ? 1 : 0),
-      jumpPressed: this.consumeAnyPressed(['KeyK', 'KeyX', 'Space']),
-      attackPressed: this.consumeAnyPressed(['KeyJ', 'KeyZ']),
-      throwPressed: this.consumeAnyPressed(['KeyL', 'KeyC']),
-      guardHeld: this.isAnyHeld(['KeyU', 'ShiftLeft', 'ShiftRight']),
-      guardPressed: this.consumeAnyPressed(['KeyU', 'ShiftLeft', 'ShiftRight']),
-      bashPressed: this.consumeAnyPressed(['KeyI', 'KeyV']),
-      specialPressed: this.consumeAnyPressed(['KeyO', 'KeyQ']),
+    const left = this.isAnyHeld(this.bindings.moveLeft);
+    const right = this.isAnyHeld(this.bindings.moveRight);
+    const up = this.isAnyHeld(this.bindings.moveUp);
+    const down = this.isAnyHeld(this.bindings.moveDown);
+
+    const kbMoveX = (right ? 1 : 0) - (left ? 1 : 0);
+    const kbMoveZ = (down ? 1 : 0) - (up ? 1 : 0);
+    const kbGuard = this.isAnyHeld(this.bindings.guard);
+
+    const tMoveX = this.touchState?.moveX ?? 0;
+    const tMoveZ = this.touchState?.moveZ ?? 0;
+    const tGuard = this.touchState?.guardHeld ?? false;
+
+    const snap: PlayerInputSnapshot = {
+      moveX: kbMoveX !== 0 ? kbMoveX : gp && gp.moveX !== 0 ? gp.moveX : tMoveX,
+      moveZ: kbMoveZ !== 0 ? kbMoveZ : gp && gp.moveZ !== 0 ? gp.moveZ : tMoveZ,
+      jumpPressed: this.buffer.consume('jump'),
+      attackPressed: this.buffer.consume('attack'),
+      throwPressed: this.buffer.consume('throw'),
+      guardHeld: kbGuard || Boolean(gp?.guardHeld) || tGuard,
+      guardPressed: this.buffer.consume('guard'),
+      bashPressed: this.buffer.consume('bash'),
+      specialPressed: this.buffer.consume('special'),
     };
 
-    if (!gp) return kb;
-
-    return {
-      moveX: kb.moveX !== 0 ? kb.moveX : gp.moveX,
-      moveZ: kb.moveZ !== 0 ? kb.moveZ : gp.moveZ,
-      jumpPressed: kb.jumpPressed || gp.jumpPressed,
-      attackPressed: kb.attackPressed || gp.attackPressed,
-      throwPressed: kb.throwPressed || gp.throwPressed,
-      guardHeld: kb.guardHeld || gp.guardHeld,
-      guardPressed: kb.guardPressed || gp.guardPressed,
-      bashPressed: kb.bashPressed || gp.bashPressed,
-      specialPressed: kb.specialPressed || gp.specialPressed,
-    };
+    this.buffer.tick();
+    return snap;
   }
 
   public dispose(): void {

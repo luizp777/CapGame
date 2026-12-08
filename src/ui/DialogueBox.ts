@@ -71,7 +71,16 @@ export class DialogueBox {
 
   private renderCurrent(): void {
     const line = this.lines[this.index];
-    this.portraitEl.src = generatePortraitDataUrl(line.speaker);
+    const pngMap: Record<string, string> = {
+      CAP: './assets/portraits/cap.png',
+      PEGGY: './assets/portraits/peggy.png',
+      RED_SKULL: './assets/portraits/red_skull.png',
+    };
+    this.portraitEl.onerror = () => {
+      this.portraitEl.onerror = null;
+      this.portraitEl.src = generatePortraitDataUrl(line.speaker);
+    };
+    this.portraitEl.src = pngMap[line.speaker] ?? generatePortraitDataUrl(line.speaker);
     this.nameEl.textContent = line.name;
     this.textEl.textContent = line.text;
   }

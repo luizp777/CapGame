@@ -7,86 +7,128 @@ export interface PixelFrameSpec {
   palette: Palette;
 }
 
+/** Paleta 3-tons Heroico Arcade 16-bit do Capitão América */
 export const CAP_PALETTE: Palette = {
   '.': '',
-  'K': '#0a0f1c',
-  'B': '#1d4ed8',
-  'D': '#1e3a8a',
-  'W': '#f8fafc',
-  'G': '#cbd5e1',
-  'R': '#dc2626',
-  'M': '#991b1b',
-  'S': '#f5cba7',
-  'T': '#d49b6a',
-  'E': '#0f172a',
-  'Y': '#eab308',
-  'C': '#38bdf8',
+  'K': '#090d16', // auto-outline escuro
+  'H': '#3b82f6', // azul highlight
+  'B': '#1d4ed8', // azul base
+  'D': '#1e3a8a', // azul shadow
+  'W': '#f8fafc', // branco highlight
+  'G': '#cbd5e1', // branco shadow
+  'P': '#f87171', // vermelho highlight
+  'R': '#dc2626', // vermelho base
+  'M': '#991b1b', // vermelho shadow
+  'S': '#fde2c4', // pele highlight
+  'N': '#f5cba7', // pele base
+  'T': '#d49b6a', // pele shadow
+  'E': '#0f172a', // olho
+  'Y': '#facc15', // dourado
+  'C': '#38bdf8', // smear / energia ciano
 };
 
 export const HYDRA_TROOPER_PALETTE: Palette = {
   '.': '',
   'K': '#090d08',
-  'U': '#3f6212', // verde hydra
-  'D': '#1a2e05', // verde sombra
-  'Y': '#eab308', // detalhes amarelos hydra
-  'L': '#bef264', // visor
-  'B': '#1f2937', // botas/cinto
-  'W': '#e5e7eb',
+  'H': '#65a30d', // verde highlight
+  'U': '#3f6212', // verde base
+  'D': '#1a2e05', // verde shadow
+  'Y': '#facc15', // amarelo highlight
+  'O': '#ca8a04', // amarelo shadow
+  'L': '#bef264', // visor limão
+  'B': '#374151', // cinza botas/cinto
+  'A': '#1f2937', // cinza shadow
+  'W': '#f8fafc',
   'R': '#dc2626',
+  'C': '#fde047', // faísca stun
 };
 
 export const HYDRA_GUNNER_PALETTE: Palette = {
   '.': '',
   'K': '#090d16',
+  'H': '#3b82f6',
   'U': '#1e3a8a',
   'D': '#0f172a',
   'Y': '#38bdf8',
+  'O': '#0284c7',
   'L': '#7dd3fc',
-  'B': '#334155',
+  'B': '#475569',
+  'A': '#1e293b',
   'W': '#f8fafc',
-  'R': '#0284c7',
+  'R': '#0ea5e9',
+  'C': '#fde047',
 };
 
 export const HYDRA_SHOCK_PALETTE: Palette = {
   '.': '',
   'K': '#090d08',
-  'U': '#1f2937', // armadura cinza escuro
+  'H': '#6b7280',
+  'U': '#374151',
   'D': '#111827',
-  'Y': '#dc2626', // detalhe vermelho hydra
-  'L': '#facc15', // visor amarelo
-  'B': '#374151',
-  'W': '#9ca3af',
-  'R': '#991b1b',
+  'Y': '#ef4444',
+  'O': '#991b1b',
+  'L': '#facc15',
+  'B': '#4b5563',
+  'A': '#1f2937',
+  'W': '#e5e7eb',
+  'R': '#dc2626',
+  'C': '#fde047',
 };
 
 export const HYDRA_HEAVY_PALETTE: Palette = {
   '.': '',
   'K': '#090d08',
-  'U': '#365314', // exoesqueleto oliva pesado
+  'H': '#65a30d',
+  'U': '#365314',
   'D': '#1a2e05',
-  'Y': '#f97316', // detalhes laranja industrial
-  'L': '#ef4444', // visor vermelho
-  'B': '#1f2937',
-  'W': '#e5e7eb',
+  'Y': '#fb923c',
+  'O': '#c2410c',
+  'L': '#ef4444',
+  'B': '#475569',
+  'A': '#1e293b',
+  'W': '#f8fafc',
   'R': '#dc2626',
+  'C': '#fde047',
 };
 
 export const HYDRA_SUBBOSS_PALETTE: Palette = {
   '.': '',
   'K': '#090d08',
-  'U': '#450a0a', // armadura carmesim
-  'D': '#1f0707',
-  'Y': '#38bdf8', // núcleo tesseract
-  'L': '#fde047', // visor dourado
-  'B': '#1e293b',
+  'H': '#b91c1c',
+  'U': '#7f1d1d',
+  'D': '#450a0a',
+  'Y': '#38bdf8',
+  'O': '#0284c7',
+  'L': '#fde047',
+  'B': '#334155',
+  'A': '#0f172a',
   'W': '#f8fafc',
   'R': '#ef4444',
+  'C': '#fde047',
+};
+
+export const RED_SKULL_PALETTE: Palette = {
+  '.': '',
+  'K': '#09090b',
+  'P': '#f87171', // crânio highlight
+  'R': '#dc2626', // crânio base
+  'M': '#7f1d1d', // crânio shadow
+  'H': '#3f3f46', // casaco highlight
+  'C': '#18181b', // casaco base
+  'D': '#09090b', // casaco shadow
+  'Y': '#facc15', // dourado
+  'W': '#f8fafc', // dentes / brilho
+  'T': '#38bdf8', // energia tesseract
+  'B': '#0284c7', // tesseract shadow
 };
 
 export type CapPose =
-  | 'idle'
+  | 'idle1'
+  | 'idle2'
   | 'walk1'
   | 'walk2'
+  | 'walk3'
+  | 'walk4'
   | 'jump'
   | 'attack1'
   | 'attack2'
@@ -98,21 +140,47 @@ export type CapPose =
   | 'bash'
   | 'charging'
   | 'grab'
-  | 'hurt';
+  | 'hurt'
+  | 'stunned';
 
-export type EnemyPose = 'idle' | 'walk1' | 'walk2' | 'windup' | 'attack' | 'hurt' | 'down';
+export type EnemyPose =
+  | 'idle1'
+  | 'idle2'
+  | 'walk1'
+  | 'walk2'
+  | 'walk3'
+  | 'walk4'
+  | 'windup'
+  | 'attack'
+  | 'hurt'
+  | 'stunned'
+  | 'down';
 
-function normalizeRows(rows: string[], size = 32): string[] {
-  const out: string[] = [];
-  for (let y = 0; y < size; y++) {
-    const row = rows[y] ?? '.'.repeat(size);
-    if (row.length < size) {
-      out.push(row + '.'.repeat(size - row.length));
-    } else {
-      out.push(row.slice(0, size));
+/**
+ * Pós-processamento O(W*H): aplica contorno escuro de 1px em todas as bordas externas da matriz ASCII.
+ */
+function applyAutoOutline(grid: string[][], outlineChar = 'K'): void {
+  const h = grid.length;
+  const w = grid[0].length;
+  const toOutline: Array<[number, number]> = [];
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (grid[y][x] !== '.') continue;
+      const hasNeighbor =
+        (y > 0 && grid[y - 1][x] !== '.') ||
+        (y < h - 1 && grid[y + 1][x] !== '.') ||
+        (x > 0 && grid[y][x - 1] !== '.') ||
+        (x < w - 1 && grid[y][x + 1] !== '.');
+      if (hasNeighbor) {
+        toOutline.push([x, y]);
+      }
     }
   }
-  return out;
+
+  for (const [x, y] of toOutline) {
+    grid[y][x] = outlineChar;
+  }
 }
 
 export function renderAsciiSpriteToCanvas(spec: PixelFrameSpec): HTMLCanvasElement {
@@ -122,9 +190,8 @@ export function renderAsciiSpriteToCanvas(spec: PixelFrameSpec): HTMLCanvasEleme
   const ctx = canvas.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
-  const rows = normalizeRows(spec.rows, spec.height);
   for (let y = 0; y < spec.height; y++) {
-    const row = rows[y];
+    const row = spec.rows[y] ?? '';
     for (let x = 0; x < spec.width; x++) {
       const ch = row[x];
       const color = spec.palette[ch];
@@ -138,156 +205,213 @@ export function renderAsciiSpriteToCanvas(spec: PixelFrameSpec): HTMLCanvasEleme
   return canvas;
 }
 
-function createGrid(size = 32): string[][] {
+function createGrid(size: number): string[][] {
   return Array.from({ length: size }, () => Array(size).fill('.'));
 }
 
 function makeHelpers(grid: string[][]) {
+  const h = grid.length;
+  const w = grid[0].length;
   const plot = (x: number, y: number, ch: string) => {
     const ix = Math.round(x);
     const iy = Math.round(y);
-    if (ix >= 0 && ix < grid[0].length && iy >= 0 && iy < grid.length) {
+    if (ix >= 0 && ix < w && iy >= 0 && iy < h) {
       grid[iy][ix] = ch;
     }
   };
-  const rect = (x: number, y: number, w: number, h: number, ch: string) => {
-    for (let dy = 0; dy < h; dy++) {
-      for (let dx = 0; dx < w; dx++) {
+  const rect = (x: number, y: number, rw: number, rh: number, ch: string) => {
+    for (let dy = 0; dy < rh; dy++) {
+      for (let dx = 0; dx < rw; dx++) {
         plot(x + dx, y + dy, ch);
       }
     }
   };
-  return { plot, rect };
+  const arcSmear = (cx: number, cy: number, radius: number, startRad: number, endRad: number, ch: string) => {
+    const steps = 16;
+    for (let i = 0; i <= steps; i++) {
+      const a = startRad + ((endRad - startRad) * i) / steps;
+      plot(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius, ch);
+      plot(cx + Math.cos(a) * (radius - 1), cy + Math.sin(a) * (radius - 1), 'W');
+    }
+  };
+  return { plot, rect, arcSmear };
 }
 
+/**
+ * Gera sprite 48x48 Heroico Arcade 16-bit do Capitão América com sombreamento 3-tons,
+ * auto-outline, 4 frames de caminhada e smear frames de combate.
+ */
 export function generateCapSpriteCanvas(pose: CapPose, withShield: boolean): HTMLCanvasElement {
-  const grid = createGrid(32);
-  const { plot, rect } = makeHelpers(grid);
+  const grid = createGrid(48);
+  const { plot, rect, arcSmear } = makeHelpers(grid);
 
   const drawShield = (cx: number, cy: number, radius: number, glow = false) => {
     for (let dy = -radius; dy <= radius; dy++) {
       for (let dx = -radius; dx <= radius; dx++) {
         const d = Math.hypot(dx, dy);
-        if (d <= radius + 0.3) {
-          if (d > radius - 0.8) plot(cx + dx, cy + dy, glow ? 'C' : 'K');
-          else if (d > radius - 1.9) plot(cx + dx, cy + dy, 'R');
-          else if (d > radius - 3.0) plot(cx + dx, cy + dy, 'W');
-          else if (d > radius - 4.0) plot(cx + dx, cy + dy, 'R');
+        if (d <= radius + 0.25) {
+          if (d > radius - 1.0) plot(cx + dx, cy + dy, glow ? 'C' : 'K');
+          else if (d > radius - 2.6) plot(cx + dx, cy + dy, dx + dy < 0 ? 'P' : 'R');
+          else if (d > radius - 4.2) plot(cx + dx, cy + dy, dx + dy < 0 ? 'W' : 'G');
+          else if (d > radius - 5.6) plot(cx + dx, cy + dy, 'R');
           else plot(cx + dx, cy + dy, 'B');
         }
       }
     }
+    // Estrela 5-pontas simplificada
     plot(cx, cy, 'W');
+    plot(cx, cy - 1, 'W');
+    plot(cx - 1, cy, 'W');
+    plot(cx + 1, cy, 'W');
+    plot(cx, cy + 1, 'W');
   };
 
   const bobY =
-    pose === 'walk1' ? -1 : pose === 'jump' || pose === 'attack4' ? -2 : pose === 'hurt' ? 1 : 0;
+    pose === 'idle2'
+      ? 1
+      : pose === 'walk1' || pose === 'walk3'
+        ? -1
+        : pose === 'jump' || pose === 'attack4'
+          ? -3
+          : pose === 'hurt'
+            ? 1
+            : 0;
 
-  // Capacete + Cabeça
-  rect(12, 4 + bobY, 8, 2, 'K');
-  rect(11, 6 + bobY, 10, 4, 'B');
-  rect(12, 5 + bobY, 8, 2, 'B');
-  plot(15, 6 + bobY, 'W');
-  plot(16, 6 + bobY, 'W');
-  plot(11, 7 + bobY, 'W');
-  rect(13, 9 + bobY, 7, 3, 'S');
-  plot(18, 9 + bobY, 'E');
-  plot(12, 9 + bobY, 'D');
-  rect(13, 12 + bobY, 6, 1, 'T');
+  // Capacete com 'A' e asinhas (linhas 6..17)
+  rect(19, 6 + bobY, 10, 3, 'H');
+  rect(17, 8 + bobY, 14, 5, 'B');
+  rect(17, 11 + bobY, 3, 4, 'D');
+  // 'A' branco na testa
+  rect(23, 7 + bobY, 2, 3, 'W');
+  plot(22, 9 + bobY, 'W');
+  plot(25, 9 + bobY, 'W');
+  // Asinha lateral branca
+  rect(16, 9 + bobY, 2, 3, 'W');
+  plot(15, 9 + bobY, 'W');
 
-  // Torso
-  rect(11, 13 + bobY, 10, 6, 'B');
-  rect(11, 13 + bobY, 2, 6, 'D');
-  plot(16, 15 + bobY, 'W');
-  plot(15, 16 + bobY, 'W');
-  plot(17, 16 + bobY, 'W');
-  rect(12, 18 + bobY, 2, 3, 'W');
-  rect(14, 18 + bobY, 2, 3, 'R');
-  rect(16, 18 + bobY, 2, 3, 'W');
-  rect(18, 18 + bobY, 2, 3, 'R');
-  rect(11, 21 + bobY, 10, 1, 'M');
-  rect(15, 21 + bobY, 2, 1, 'Y');
+  // Rosto 3 tons
+  rect(20, 12 + bobY, 10, 4, 'N');
+  rect(20, 12 + bobY, 3, 4, 'T');
+  rect(26, 12 + bobY, 3, 1, 'S');
+  plot(27, 13 + bobY, 'E'); // olho determinado
+  rect(21, 16 + bobY, 8, 1, 'T');
 
-  // Braço frontal
-  if (pose === 'attack1' || pose === 'attack2') {
-    rect(20, 14 + bobY, 6, 3, 'B');
-    rect(25, 14 + bobY, 4, 3, 'R');
-    rect(26, 14 + bobY, 2, 1, 'W');
+  // Torso atlético ombros largos (linhas 17..30)
+  rect(15, 17 + bobY, 18, 8, 'B');
+  rect(15, 17 + bobY, 4, 8, 'D');
+  rect(28, 17 + bobY, 5, 4, 'H'); // highlight peitoral
+  // Estrela peitoral
+  plot(24, 19 + bobY, 'W');
+  rect(23, 20 + bobY, 3, 1, 'W');
+  plot(24, 21 + bobY, 'W');
+  plot(23, 22 + bobY, 'G');
+  plot(25, 22 + bobY, 'G');
+
+  // Listras abdominais vermelho/branco
+  rect(17, 25 + bobY, 3, 5, 'W');
+  rect(20, 25 + bobY, 3, 5, 'R');
+  rect(23, 25 + bobY, 3, 5, 'W');
+  rect(26, 25 + bobY, 3, 5, 'R');
+  rect(29, 25 + bobY, 2, 5, 'G');
+
+  // Cinto tático e fivela dourada
+  rect(16, 30 + bobY, 16, 2, 'M');
+  rect(22, 30 + bobY, 4, 2, 'Y');
+
+  // Braço frontal + smear frames
+  if (pose === 'attack1') {
+    rect(30, 19 + bobY, 9, 4, 'H');
+    rect(38, 19 + bobY, 5, 4, 'R');
+    rect(39, 19 + bobY, 3, 2, 'P');
+    arcSmear(37, 21 + bobY, 7, -0.7, 0.7, 'W');
+  } else if (pose === 'attack2') {
+    rect(29, 18 + bobY, 10, 4, 'B');
+    rect(38, 17 + bobY, 5, 5, 'P');
+    arcSmear(38, 19 + bobY, 8, -0.9, 0.5, 'C');
   } else if (pose === 'attack4') {
-    rect(19, 8 + bobY, 4, 7, 'B');
-    rect(19, 5 + bobY, 4, 4, 'R');
+    rect(27, 10 + bobY, 5, 10, 'H');
+    rect(27, 6 + bobY, 5, 5, 'P');
+    arcSmear(29, 14 + bobY, 11, -1.7, -0.2, 'C');
   } else if (pose === 'throw' || pose === 'grab') {
-    rect(20, 13 + bobY, 5, 3, 'B');
-    rect(24, 13 + bobY, 3, 2, 'R');
+    rect(30, 18 + bobY, 8, 4, 'B');
+    rect(37, 18 + bobY, 4, 3, 'R');
   } else {
-    rect(19, 14 + bobY, 3, 5, 'B');
-    rect(19, 19 + bobY, 3, 2, 'R');
+    rect(29, 19 + bobY, 4, 7, 'B');
+    rect(29, 26 + bobY, 4, 4, 'R');
+    rect(29, 26 + bobY, 4, 1, 'P');
   }
 
-  // Pernas e Botas
+  // Pernas e Botas vermelhas com dobra (4 frames de caminhada)
   if (pose === 'walk1') {
-    rect(10, 22, 4, 5, 'B');
-    rect(9, 27, 4, 4, 'R');
-    rect(17, 22, 4, 5, 'D');
-    rect(18, 27, 5, 4, 'R');
-  } else if (pose === 'walk2') {
-    rect(12, 22, 4, 5, 'B');
-    rect(12, 27, 4, 4, 'R');
-    rect(16, 22, 4, 5, 'D');
-    rect(16, 27, 5, 4, 'R');
+    rect(15, 32, 6, 8, 'B');
+    rect(13, 40, 7, 6, 'R');
+    rect(26, 32, 6, 8, 'D');
+    rect(27, 40, 8, 6, 'M');
+  } else if (pose === 'walk2' || pose === 'walk4') {
+    rect(18, 32, 5, 8, 'B');
+    rect(18, 40, 6, 6, 'R');
+    rect(24, 32, 5, 8, 'D');
+    rect(24, 40, 7, 6, 'M');
+  } else if (pose === 'walk3') {
+    rect(25, 32, 6, 8, 'B');
+    rect(26, 40, 8, 6, 'R');
+    rect(16, 32, 6, 8, 'D');
+    rect(14, 40, 7, 6, 'M');
   } else if (pose === 'jump') {
-    rect(11, 20, 4, 4, 'B');
-    rect(10, 24, 4, 4, 'R');
-    rect(17, 21, 4, 4, 'D');
-    rect(18, 25, 5, 3, 'R');
+    rect(16, 29, 6, 6, 'B');
+    rect(14, 35, 7, 5, 'R');
+    rect(26, 31, 6, 6, 'D');
+    rect(27, 37, 8, 4, 'M');
   } else {
-    rect(11, 22 + bobY, 4, 5, 'B');
-    rect(11, 27 + bobY, 4, 4, 'R');
-    rect(17, 22 + bobY, 4, 5, 'D');
-    rect(17, 27 + bobY, 5, 4, 'R');
+    rect(16, 32 + bobY, 6, 8, 'B');
+    rect(15, 40 + bobY, 7, 6, 'R');
+    rect(15, 40 + bobY, 7, 1, 'P');
+    rect(26, 32 + bobY, 6, 8, 'D');
+    rect(26, 40 + bobY, 8, 6, 'R');
+    rect(26, 40 + bobY, 8, 1, 'P');
   }
 
-  // Aura do Charging Star
-  if (pose === 'charging') {
-    for (let i = 0; i < 6; i++) {
-      plot(6 + i, 10 + (i % 3) * 4, 'C');
-      plot(27, 8 + i * 3, 'W');
-    }
-  }
-
-  // Escudo em mão
+  // Escudo de Vibranium
   if (withShield) {
     if (pose === 'guard' || pose === 'parry') {
-      drawShield(22, 15 + bobY, 6, pose === 'parry');
+      drawShield(33, 22 + bobY, 8, pose === 'parry');
     } else if (pose === 'bash' || pose === 'charging') {
-      drawShield(25, 16 + bobY, 6, pose === 'charging');
+      drawShield(36, 23 + bobY, 8, pose === 'charging');
+      arcSmear(37, 23 + bobY, 10, -0.8, 0.8, 'C');
     } else if (pose === 'attack3') {
-      drawShield(24, 16 + bobY, 5);
+      drawShield(35, 22 + bobY, 7, true);
+      arcSmear(35, 22 + bobY, 9, -0.7, 0.7, 'W');
     } else if (pose === 'attack1' || pose === 'attack2') {
-      drawShield(12, 16 + bobY, 4);
+      drawShield(17, 23 + bobY, 6);
     } else {
-      drawShield(13, 17 + bobY, 5);
+      drawShield(18, 24 + bobY, 7);
     }
   }
 
+  applyAutoOutline(grid, 'K');
+
   return renderAsciiSpriteToCanvas({
-    width: 32,
-    height: 32,
+    width: 48,
+    height: 48,
     rows: grid.map((r) => r.join('')),
     palette: CAP_PALETTE,
   });
 }
 
+/**
+ * Gera sprite 48x48 (soldados) ou 64x64 (heavy/subboss) para os inimigos da Hydra.
+ */
 export function generateHydraEnemyCanvas(
   kind: 'trooper' | 'gunner' | 'shock' | 'heavy' | 'subboss',
-  pose: EnemyPose
+  pose: EnemyPose,
+  guardBroken = false
 ): HTMLCanvasElement {
   if (kind === 'heavy' || kind === 'subboss') {
-    return generateLargeHydraCanvas(kind, pose);
+    return generateLargeHydraCanvas(kind, pose, guardBroken);
   }
 
-  const grid = createGrid(32);
-  const { rect, plot } = makeHelpers(grid);
+  const grid = createGrid(48);
+  const { rect, plot, arcSmear } = makeHelpers(grid);
   const palette =
     kind === 'trooper'
       ? HYDRA_TROOPER_PALETTE
@@ -296,71 +420,110 @@ export function generateHydraEnemyCanvas(
         : HYDRA_SHOCK_PALETTE;
 
   if (pose === 'down') {
-    rect(6, 24, 20, 5, 'U');
-    rect(5, 25, 4, 4, 'D');
-    rect(23, 25, 4, 4, 'B');
-    plot(9, 26, 'L');
+    rect(9, 36, 30, 8, 'U');
+    rect(7, 37, 6, 7, 'D');
+    rect(35, 37, 6, 7, 'B');
+    plot(12, 39, 'L');
+    applyAutoOutline(grid, 'K');
     return renderAsciiSpriteToCanvas({
-      width: 32,
-      height: 32,
+      width: 48,
+      height: 48,
       rows: grid.map((r) => r.join('')),
       palette,
     });
   }
 
-  const bobY = pose === 'walk1' ? -1 : pose === 'hurt' ? 1 : 0;
+  const bobY =
+    pose === 'idle2'
+      ? 1
+      : pose === 'walk1' || pose === 'walk3'
+        ? -1
+        : pose === 'hurt' || pose === 'stunned'
+          ? 2
+          : 0;
 
-  rect(12, 5 + bobY, 8, 6, 'U');
-  rect(11, 7 + bobY, 10, 4, 'D');
-  rect(16, 8 + bobY, 4, 2, 'L');
-  plot(14, 6 + bobY, 'Y');
-
-  rect(11, 12 + bobY, 10, 9, 'U');
-  rect(12, 14 + bobY, 8, 2, 'Y');
-  rect(11, 20 + bobY, 10, 2, 'B');
-
+  // Mochila-reator do Atirador ou mochila militar do Trooper
   if (kind === 'gunner') {
-    const gunY = pose === 'windup' ? 12 + bobY : 14 + bobY;
-    rect(19, gunY, 9, 3, 'B');
-    rect(26, gunY, 3, 2, 'L');
+    rect(11, 18 + bobY, 5, 11, 'A');
+    rect(12, 20 + bobY, 3, 6, 'Y'); // núcleo Tesseract nas costas
+  } else if (kind === 'trooper') {
+    rect(12, 19 + bobY, 4, 9, 'D');
+  }
+
+  // Capacete Hydra 3 tons
+  rect(18, 7 + bobY, 12, 9, 'U');
+  rect(17, 10 + bobY, 14, 6, 'D');
+  rect(20, 7 + bobY, 8, 2, 'H');
+  rect(25, 11 + bobY, 6, 3, 'L'); // visor brilhante
+  rect(21, 8 + bobY, 3, 2, 'Y'); // emblema testa
+
+  // Torso + ombreiras
+  rect(16, 17 + bobY, 16, 13, 'U');
+  rect(16, 17 + bobY, 4, 13, 'D');
+  rect(28, 17 + bobY, 4, 5, 'H');
+  rect(17, 20 + bobY, 14, 3, 'Y'); // suspensório/faixa
+  rect(16, 29 + bobY, 16, 3, 'B'); // cinto
+
+  // Braço / Arma
+  if (kind === 'gunner') {
+    const gunY = pose === 'windup' ? 17 + bobY : 20 + bobY;
+    rect(27, gunY, 13, 4, 'B');
+    rect(37, gunY, 4, 3, 'L');
+    plot(15, 22 + bobY, 'Y'); // cabo ligado à mochila
   } else if (pose === 'attack') {
-    rect(20, 13 + bobY, 7, 3, 'U');
-    rect(26, 13 + bobY, 3, 3, 'B');
+    rect(29, 19 + bobY, 10, 4, 'H');
+    rect(38, 19 + bobY, 4, 4, 'B');
+    arcSmear(37, 21 + bobY, 7, -0.7, 0.7, 'W');
   } else if (pose === 'windup') {
-    rect(17, 10 + bobY, 4, 5, 'U');
-    rect(18, 8 + bobY, 3, 3, 'B');
+    rect(26, 14 + bobY, 5, 7, 'U');
+    rect(27, 11 + bobY, 4, 4, 'B');
   } else {
-    rect(19, 14 + bobY, 3, 6, 'U');
-    rect(19, 19 + bobY, 3, 2, 'B');
+    rect(28, 20 + bobY, 5, 8, 'U');
+    rect(28, 27 + bobY, 5, 3, 'B');
   }
 
+  // Pernas (4 frames de caminhada)
   if (pose === 'walk1') {
-    rect(10, 22, 4, 5, 'U');
-    rect(9, 27, 4, 4, 'B');
-    rect(17, 22, 4, 5, 'D');
-    rect(18, 27, 4, 4, 'B');
-  } else if (pose === 'walk2') {
-    rect(12, 22, 4, 5, 'U');
-    rect(12, 27, 4, 4, 'B');
-    rect(16, 22, 4, 5, 'D');
-    rect(16, 27, 4, 4, 'B');
+    rect(15, 32, 6, 8, 'U');
+    rect(13, 40, 7, 6, 'B');
+    rect(26, 32, 6, 8, 'D');
+    rect(27, 40, 7, 6, 'A');
+  } else if (pose === 'walk2' || pose === 'walk4') {
+    rect(18, 32, 5, 8, 'U');
+    rect(18, 40, 6, 6, 'B');
+    rect(24, 32, 5, 8, 'D');
+    rect(24, 40, 6, 6, 'A');
+  } else if (pose === 'walk3') {
+    rect(25, 32, 6, 8, 'U');
+    rect(26, 40, 7, 6, 'B');
+    rect(16, 32, 6, 8, 'D');
+    rect(14, 40, 7, 6, 'A');
   } else {
-    rect(11, 22 + bobY, 4, 5, 'U');
-    rect(11, 27 + bobY, 4, 4, 'B');
-    rect(17, 22 + bobY, 4, 5, 'D');
-    rect(17, 27 + bobY, 4, 4, 'B');
+    rect(16, 32 + bobY, 6, 8, 'U');
+    rect(15, 40 + bobY, 7, 6, 'B');
+    rect(26, 32 + bobY, 6, 8, 'D');
+    rect(26, 40 + bobY, 7, 6, 'A');
   }
 
-  // Escudo balístico frontal do Soldado de Choque
-  if (kind === 'shock' && pose !== 'hurt') {
-    rect(21, 9 + bobY, 5, 16, 'B');
-    rect(22, 10 + bobY, 3, 14, 'D');
-    rect(22, 14 + bobY, 3, 4, 'Y');
+  // Escudo balístico do Soldado de Choque (some quando guardBroken = true!)
+  if (kind === 'shock' && !guardBroken && pose !== 'hurt' && pose !== 'stunned') {
+    rect(32, 12 + bobY, 7, 25, 'B');
+    rect(34, 14 + bobY, 4, 21, 'H');
+    rect(33, 21 + bobY, 5, 6, 'Y'); // insígnia Hydra
   }
+
+  // Estrelas de atordoamento
+  if (pose === 'stunned') {
+    plot(17, 4, 'C');
+    plot(24, 3, 'W');
+    plot(31, 4, 'C');
+  }
+
+  applyAutoOutline(grid, 'K');
 
   return renderAsciiSpriteToCanvas({
-    width: 32,
-    height: 32,
+    width: 48,
+    height: 48,
     rows: grid.map((r) => r.join('')),
     palette,
   });
@@ -368,150 +531,184 @@ export function generateHydraEnemyCanvas(
 
 function generateLargeHydraCanvas(
   kind: 'heavy' | 'subboss',
-  pose: EnemyPose
+  pose: EnemyPose,
+  guardBroken: boolean
 ): HTMLCanvasElement {
-  const grid = createGrid(48);
-  const { rect, plot } = makeHelpers(grid);
+  const grid = createGrid(64);
+  const { rect, plot, arcSmear } = makeHelpers(grid);
   const palette = kind === 'heavy' ? HYDRA_HEAVY_PALETTE : HYDRA_SUBBOSS_PALETTE;
 
   if (pose === 'down') {
-    rect(8, 36, 32, 8, 'U');
-    rect(6, 37, 6, 6, 'D');
-    rect(36, 37, 6, 6, 'B');
+    rect(10, 48, 44, 10, 'U');
+    rect(8, 50, 8, 8, 'D');
+    rect(48, 50, 8, 8, 'B');
+    applyAutoOutline(grid, 'K');
     return renderAsciiSpriteToCanvas({
-      width: 48,
-      height: 48,
+      width: 64,
+      height: 64,
       rows: grid.map((r) => r.join('')),
       palette,
     });
   }
 
-  const bobY = pose === 'walk1' ? -1 : pose === 'hurt' ? 1 : 0;
+  const bobY =
+    pose === 'idle2'
+      ? 1
+      : pose === 'walk1' || pose === 'walk3'
+        ? -1
+        : pose === 'hurt' || pose === 'stunned'
+          ? 2
+          : 0;
+
+  // Tanques traseiros no Sub-chefe
+  if (kind === 'subboss') {
+    rect(12, 20 + bobY, 7, 16, 'B');
+    rect(13, 22 + bobY, 4, 10, 'Y');
+  }
 
   // Cabeça blindada
-  rect(18, 6 + bobY, 12, 8, 'U');
-  rect(16, 8 + bobY, 16, 5, 'D');
-  rect(23, 10 + bobY, 6, 2, 'L');
+  rect(24, 8 + bobY, 16, 11, 'U');
+  rect(22, 11 + bobY, 20, 7, 'D');
+  rect(31, 13 + bobY, 8, 3, 'L');
+  if (kind === 'subboss') {
+    rect(29, 5 + bobY, 6, 4, 'Y'); // crista de comando
+  }
 
-  // Ombreiras gigantes
-  rect(10, 14 + bobY, 28, 16, 'U');
-  rect(11, 15 + bobY, 7, 7, 'D');
-  rect(30, 15 + bobY, 7, 7, 'D');
-  rect(18, 19 + bobY, 12, 4, 'Y'); // núcleo no peito
-  plot(24, 21 + bobY, 'W');
+  // Ombreiras massivas + Torso 3 tons
+  rect(14, 19 + bobY, 36, 20, 'U');
+  rect(15, 20 + bobY, 9, 9, 'H');
+  rect(40, 20 + bobY, 9, 9, 'D');
+  rect(24, 25 + bobY, 16, 5, 'Y');
+  plot(32, 27 + bobY, 'W');
 
   // Braços
   if (pose === 'attack') {
-    rect(34, 18 + bobY, 10, 6, 'U');
-    rect(41, 17 + bobY, 5, 8, 'Y');
+    rect(44, 24 + bobY, 14, 7, 'H');
+    rect(54, 22 + bobY, 7, 10, 'Y');
+    arcSmear(52, 27 + bobY, 10, -0.8, 0.8, 'W');
   } else if (pose === 'windup') {
-    rect(30, 10 + bobY, 7, 9, 'U');
-    rect(31, 7 + bobY, 6, 4, 'Y');
+    rect(40, 14 + bobY, 9, 12, 'U');
+    rect(41, 10 + bobY, 8, 5, 'Y');
   } else {
-    rect(33, 18 + bobY, 6, 12, 'U');
-    rect(33, 28 + bobY, 6, 4, 'B');
+    rect(44, 24 + bobY, 8, 16, 'U');
+    rect(44, 37 + bobY, 8, 5, 'B');
   }
 
   // Pernas pesadas
-  const stride = pose === 'walk1' ? 2 : pose === 'walk2' ? -1 : 0;
-  rect(14 - stride, 30 + bobY, 7, 10, 'U');
-  rect(13 - stride, 40 + bobY, 8, 6, 'B');
-  rect(27 + stride, 30 + bobY, 7, 10, 'D');
-  rect(27 + stride, 40 + bobY, 8, 6, 'B');
+  const stride = pose === 'walk1' ? 3 : pose === 'walk3' ? -2 : 0;
+  rect(19 - stride, 39 + bobY, 9, 13, 'U');
+  rect(18 - stride, 52 + bobY, 10, 8, 'B');
+  rect(36 + stride, 39 + bobY, 9, 13, 'D');
+  rect(36 + stride, 52 + bobY, 10, 8, 'A');
 
-  // Escudo/Canhão frontal do Sub-chefe
-  if (kind === 'subboss' && pose !== 'hurt') {
-    rect(34, 14 + bobY, 6, 20, 'B');
-    rect(35, 16 + bobY, 4, 16, 'D');
-    rect(35, 21 + bobY, 4, 5, 'Y');
+  // Escudo-canhão frontal do Sub-chefe
+  if (kind === 'subboss' && !guardBroken && pose !== 'hurt' && pose !== 'stunned') {
+    rect(46, 18 + bobY, 8, 27, 'B');
+    rect(48, 20 + bobY, 5, 23, 'A');
+    rect(47, 27 + bobY, 5, 7, 'Y');
   }
 
+  if (pose === 'stunned') {
+    plot(24, 4, 'C');
+    plot(32, 2, 'W');
+    plot(40, 4, 'C');
+  }
+
+  applyAutoOutline(grid, 'K');
+
   return renderAsciiSpriteToCanvas({
-    width: 48,
-    height: 48,
+    width: 64,
+    height: 64,
     rows: grid.map((r) => r.join('')),
     palette,
   });
 }
 
-export const RED_SKULL_PALETTE: Palette = {
-  '.': '',
-  'K': '#09090b',
-  'R': '#dc2626', // crânio vermelho
-  'M': '#7f1d1d', // sombra crânio / faixa
-  'C': '#18181b', // casaco preto Hydra
-  'D': '#27272a', // dobra casaco
-  'Y': '#eab308', // insígnia dourada
-  'W': '#f8fafc', // dentes / brilho
-  'T': '#38bdf8', // energia tesseract
-  'B': '#0284c7',
-};
-
+/**
+ * Gera sprite 64x64 do Caveira Vermelha com sobretudo longo, ombreiras douradas
+ * e poder cósmico do Tesseract na Fase 2.
+ */
 export function generateRedSkullCanvas(
   phase: 1 | 2,
-  pose: 'idle' | 'walk' | 'attack' | 'cast' | 'stagger' | 'down'
+  pose: 'idle1' | 'idle2' | 'walk' | 'attack' | 'cast' | 'stagger' | 'down'
 ): HTMLCanvasElement {
-  const grid = createGrid(48);
-  const { rect, plot } = makeHelpers(grid);
+  const grid = createGrid(64);
+  const { rect, plot, arcSmear } = makeHelpers(grid);
 
   if (pose === 'down') {
-    rect(8, 36, 32, 8, 'C');
-    rect(7, 36, 8, 7, 'R');
+    rect(10, 48, 44, 10, 'C');
+    rect(9, 48, 10, 9, 'R');
+    applyAutoOutline(grid, 'K');
     return renderAsciiSpriteToCanvas({
-      width: 48,
-      height: 48,
+      width: 64,
+      height: 64,
       rows: grid.map((r) => r.join('')),
       palette: RED_SKULL_PALETTE,
     });
   }
 
-  const bobY = pose === 'walk' ? -1 : pose === 'stagger' ? 2 : 0;
+  const bobY = pose === 'idle2' ? 1 : pose === 'walk' ? -1 : pose === 'stagger' ? 2 : 0;
 
-  // Crânio Vermelho
-  rect(19, 5 + bobY, 10, 10, 'R');
-  rect(18, 7 + bobY, 12, 6, 'R');
-  rect(20, 8 + bobY, 3, 2, 'K');
-  rect(26, 8 + bobY, 3, 2, 'K');
+  // Crânio Vermelho 3 tons
+  rect(25, 7 + bobY, 14, 13, 'R');
+  rect(24, 9 + bobY, 16, 8, 'R');
+  rect(27, 7 + bobY, 10, 2, 'P');
+  rect(26, 11 + bobY, 4, 3, 'K');
+  rect(34, 11 + bobY, 4, 3, 'K');
   if (phase === 2) {
-    plot(21, 9 + bobY, 'T');
-    plot(27, 9 + bobY, 'T');
+    rect(27, 12 + bobY, 2, 2, 'T');
+    rect(35, 12 + bobY, 2, 2, 'T');
   }
-  rect(21, 13 + bobY, 6, 2, 'W'); // dentes
+  rect(28, 17 + bobY, 8, 3, 'W');
+  plot(30, 18 + bobY, 'M');
+  plot(33, 18 + bobY, 'M');
 
-  // Casaco longo militar Hydra
-  rect(15, 15 + bobY, 18, 18, 'C');
-  rect(17, 16 + bobY, 14, 15, 'D');
-  rect(15, 15 + bobY, 3, 18, 'M');
-  rect(22, 18 + bobY, 4, 2, 'Y');
-  rect(15, 25 + bobY, 18, 2, 'M');
+  // Gola alta e sobretudo longo militar
+  rect(21, 18 + bobY, 22, 4, 'M');
+  rect(20, 21 + bobY, 24, 24, 'C');
+  rect(23, 22 + bobY, 18, 21, 'H');
+  rect(20, 21 + bobY, 4, 24, 'M');
+  rect(19, 21 + bobY, 6, 4, 'Y'); // ombreira dourada
+  rect(39, 21 + bobY, 6, 4, 'Y');
+  rect(20, 34 + bobY, 24, 3, 'M');
 
-  // Braço & Arma / Tesseract
+  // Braço & Pistola Luger / Cubo do Tesseract
   if (pose === 'attack' || pose === 'cast') {
-    rect(31, 17 + bobY, 10, 4, 'C');
+    rect(41, 23 + bobY, 13, 5, 'C');
     if (phase === 2 || pose === 'cast') {
-      rect(39, 15 + bobY, 5, 6, 'T');
-      rect(40, 16 + bobY, 3, 4, 'W');
+      rect(52, 20 + bobY, 7, 8, 'T');
+      rect(54, 22 + bobY, 4, 4, 'W');
+      arcSmear(54, 24 + bobY, 9, -0.9, 0.9, 'T');
     } else {
-      rect(39, 17 + bobY, 5, 2, 'D');
-      plot(43, 17 + bobY, 'T');
+      rect(52, 23 + bobY, 7, 3, 'H');
+      plot(58, 23 + bobY, 'T');
     }
   } else {
-    rect(31, 18 + bobY, 5, 10, 'C');
+    rect(41, 24 + bobY, 6, 13, 'C');
     if (phase === 2) {
-      rect(32, 26 + bobY, 4, 4, 'T');
+      rect(42, 34 + bobY, 6, 6, 'T');
+      rect(44, 36 + bobY, 2, 2, 'W');
     }
+  }
+
+  if (pose === 'stagger') {
+    plot(24, 4, 'T');
+    plot(32, 3, 'W');
+    plot(40, 4, 'T');
   }
 
   // Botas
-  const stride = pose === 'walk' ? 2 : 0;
-  rect(17 - stride, 33 + bobY, 5, 10, 'C');
-  rect(16 - stride, 41 + bobY, 6, 4, 'K');
-  rect(26 + stride, 33 + bobY, 5, 10, 'D');
-  rect(26 + stride, 41 + bobY, 6, 4, 'K');
+  const stride = pose === 'walk' ? 3 : 0;
+  rect(22 - stride, 45 + bobY, 7, 12, 'C');
+  rect(21 - stride, 55 + bobY, 8, 5, 'D');
+  rect(35 + stride, 45 + bobY, 7, 12, 'H');
+  rect(35 + stride, 55 + bobY, 8, 5, 'D');
+
+  applyAutoOutline(grid, 'K');
 
   return renderAsciiSpriteToCanvas({
-    width: 48,
-    height: 48,
+    width: 64,
+    height: 64,
     rows: grid.map((r) => r.join('')),
     palette: RED_SKULL_PALETTE,
   });
@@ -525,7 +722,6 @@ export function generatePickupCanvas(kind: 'ration' | 'battery' | 'intel'): HTML
   ctx.imageSmoothingEnabled = false;
 
   if (kind === 'ration') {
-    // Kit Médico / Ração
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(6, 10, 20, 14);
     ctx.strokeStyle = '#0f172a';
@@ -535,7 +731,6 @@ export function generatePickupCanvas(kind: 'ration' | 'battery' | 'intel'): HTML
     ctx.fillRect(14, 12, 4, 10);
     ctx.fillRect(11, 15, 10, 4);
   } else if (kind === 'battery') {
-    // Bateria Azul do Tesseract
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(9, 7, 14, 18);
     ctx.fillStyle = '#38bdf8';
@@ -545,7 +740,6 @@ export function generatePickupCanvas(kind: 'ration' | 'battery' | 'intel'): HTML
     ctx.fillStyle = '#eab308';
     ctx.fillRect(13, 5, 6, 3);
   } else {
-    // Documentos Secretos
     ctx.fillStyle = '#d4a373';
     ctx.fillRect(7, 8, 18, 16);
     ctx.fillStyle = '#dc2626';
@@ -590,6 +784,7 @@ export function generateShieldProjectileCanvas(): HTMLCanvasElement {
   });
 }
 
+/** Fallback procedural caso o PNG do retrato em /public/assets/portraits/ não carregue. */
 export function generatePortraitDataUrl(speaker: 'CAP' | 'PEGGY' | 'RED_SKULL'): string {
   const canvas = document.createElement('canvas');
   canvas.width = 32;

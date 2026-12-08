@@ -1,3 +1,4 @@
+import { generatePortraitDataUrl } from '../assets/PixelSpriteGen';
 import { BALANCE } from '../config/balance';
 import { GameWorld } from '../sim/GameWorld';
 
@@ -38,7 +39,7 @@ export class HUD {
     this.root.innerHTML = `
       <div class="hq-hud-top">
         <div class="hq-cap-card">
-          <div class="hq-portrait">★</div>
+          <img class="hq-portrait-img" id="hq-cap-portrait" src="./assets/portraits/cap.png" alt="Cap" />
           <div class="hq-bars">
             <div class="hq-row">
               <span class="hq-name">CAPTAIN AMERICA</span>
@@ -97,6 +98,14 @@ export class HUD {
     this.leftArrow = this.root.querySelector('#hq-arrow-l')!;
     this.rightArrow = this.root.querySelector('#hq-arrow-r')!;
     this.floatLayer = this.root.querySelector('#hq-float-layer')!;
+
+    const capPortrait = this.root.querySelector('#hq-cap-portrait') as HTMLImageElement | null;
+    if (capPortrait) {
+      capPortrait.onerror = () => {
+        capPortrait.onerror = null;
+        capPortrait.src = generatePortraitDataUrl('CAP');
+      };
+    }
   }
 
   public setVisible(visible: boolean): void {

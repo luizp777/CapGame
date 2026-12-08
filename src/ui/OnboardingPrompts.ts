@@ -39,27 +39,38 @@ export class OnboardingPrompts {
     if (cap.fsmState === 'SHIELD_BASH') this.doneBash = true;
 
     const gp = device === 'gamepad';
+    const touch = device === 'touch';
     let msg = '';
     if (!this.doneMove) {
-      msg = gp
-        ? 'Use o [Analógico / D-Pad] para avançar na neve (eixo X e profundidade Z)'
-        : 'Use [WASD / Setas] para avançar na neve (eixo X e profundidade Z)';
+      msg = touch
+        ? 'Arraste no lado esquerdo da tela para mover (eixo X e profundidade Z)'
+        : gp
+          ? 'Use o [Analógico / D-Pad] para avançar na neve (eixo X e profundidade Z)'
+          : 'Use [WASD / Setas] para avançar na neve (eixo X e profundidade Z)';
     } else if (!this.doneAttack) {
-      msg = gp
-        ? 'Pressione [X / Quadrado] repetidamente para Combo de 4 hits (4º hit lança no ar!)'
-        : 'Pressione [J / Z] repetidamente para Combo de 4 hits (4º hit lança no ar!)';
+      msg = touch
+        ? 'Toque em [ATK] repetidamente para Combo de 4 hits (4º hit lança no ar!)'
+        : gp
+          ? 'Pressione [X / Quadrado] repetidamente para Combo de 4 hits (4º hit lança no ar!)'
+          : 'Pressione [J / Z] repetidamente para Combo de 4 hits (4º hit lança no ar!)';
     } else if (!this.doneThrow) {
-      msg = gp
-        ? 'Pressione [B / Círculo] para Arremessar o Escudo (ricocheteia em até 3 inimigos!)'
-        : 'Pressione [L / C] para Arremessar o Escudo (ricocheteia em até 3 inimigos!)';
+      msg = touch
+        ? 'Toque em [SHIELD] para Arremessar o Escudo (ricocheteia em até 3 inimigos!)'
+        : gp
+          ? 'Pressione [B / Círculo] para Arremessar o Escudo (ricocheteia em até 3 inimigos!)'
+          : 'Pressione [L / C] para Arremessar o Escudo (ricocheteia em até 3 inimigos!)';
     } else if (!this.doneParryOrGuard) {
-      msg = gp
-        ? 'Segure [LB / L1] para Defender — aperte no instante do tiro (!) para PARRY REFLETOR!'
-        : 'Segure [U / Shift] para Defender — aperte no instante do tiro (!) para PARRY REFLETOR!';
+      msg = touch
+        ? 'Segure [PARRY] para Defender — toque no instante do tiro (!) para PARRY REFLETOR!'
+        : gp
+          ? 'Segure [LB / L1] para Defender — aperte no instante do tiro (!) para PARRY REFLETOR!'
+          : 'Segure [U / Shift] para Defender — aperte no instante do tiro (!) para PARRY REFLETOR!';
     } else if (!this.doneBash) {
-      msg = gp
-        ? 'Pressione [RB / R1] para Shield Bash! Com barra azul cheia, [Y / Triângulo] ativa CHARGING STAR!'
-        : 'Pressione [I / V] para Shield Bash! Quando a barra azul encher, [O / Q] ativa CHARGING STAR!';
+      msg = touch
+        ? 'Toque em [BASH] para quebrar escudos! Quando [STAR] brilhar, toque para CHARGING STAR!'
+        : gp
+          ? 'Pressione [RB / R1] para Shield Bash! Com barra azul cheia, [Y / Triângulo] ativa CHARGING STAR!'
+          : 'Pressione [I / V] para Shield Bash! Quando a barra azul encher, [O / Q] ativa CHARGING STAR!';
     }
 
     if (msg) {

@@ -3,6 +3,7 @@ import { MusicSequencer } from './audio/MusicSequencer';
 import { SoundManager } from './audio/SoundManager';
 import { BALANCE, DifficultyLevel } from './config/balance';
 import { GameLoop } from './engine/GameLoop';
+import { HapticsManager } from './engine/Haptics';
 import { InputManager } from './engine/InputManager';
 import { BOSS_RUSH_STAGE } from './levels/BossRushStage';
 import { LevelDefinition } from './levels/LevelTypes';
@@ -21,10 +22,12 @@ import { HUD } from './ui/HUD';
 import { Menus, applySettingsToSystems } from './ui/Menus';
 import { OnboardingPrompts } from './ui/OnboardingPrompts';
 import { computeStageRank, loadSettings } from './ui/Storage';
+import { TouchControls } from './ui/TouchControls';
 
+const wrapper = document.getElementById('viewport-wrapper');
 const container = document.getElementById('game-container');
-if (!container) {
-  throw new Error('Container #game-container não encontrado.');
+if (!container || !wrapper) {
+  throw new Error('Container #game-container ou #viewport-wrapper não encontrado.');
 }
 
 const CAMPAIGN: LevelDefinition[] = [
@@ -37,6 +40,7 @@ const settings = loadSettings();
 const assets = new AssetLoader();
 const sound = new SoundManager();
 const music = new MusicSequencer(sound);
+const haptics = new HapticsManager();
 const rendererHD2D = new RendererHD2D(container);
 const stageBuilder = new StageBuilder();
 const cameraCtrl = new CameraController();
@@ -58,10 +62,32 @@ onboarding.setVisible(false);
 
 const dialogue = new DialogueBox(container);
 
-applySettingsToSystems(settings, sound, rendererHD2D, cameraCtrl);
-worldView.reduceFlashes = settings.reduceFlashes;
-
 let gameActive = false;
+
+const togglePauseAction = () => {
+  if (dialogue.active) return;
+  if (menus.mode === 'PLAYING' && gameActive) {
+    gameActive = false;
+    music.stop();
+    touchControls.setGameplayVisible(false);
+    menus.showPause();
+  } else if (menus.mode === 'PAUSE') {
+    menus.hide();
+    gameActive = true;
+    touchControls.setGameplayVisible(true);
+    music.start(getCurrentBpm(), world.level.theme);
+  }
+};
+
+const touchControls = new TouchControls(wrapper, {
+  onPause: togglePauseAction,
+  onTouchActivity: () => {
+    sound.unlock();
+    input.notifyTouchActive();
+  },
+});
+
+worldView.reduceFlashes = settings.reduceFlashes;
 
 const getCurrentBpm = (): number => {
   if (world.redSkull?.phase === 2) return 168;
@@ -92,6 +118,7 @@ const loadLevel = (
   }
 
   hud.setVisible(true);
+  touchControls.setGameplayVisible(true);
   gameActive = true;
 
   const theme = level.theme;
@@ -123,6 +150,7 @@ const menus = new Menus(container, sound, settings, {
   },
   onResumeGame: () => {
     gameActive = true;
+    touchControls.setGameplayVisible(true);
     music.start(getCurrentBpm(), world.level.theme);
   },
   onContinueGame: () => {
@@ -132,6 +160,7 @@ const menus = new Menus(container, sound, settings, {
     world.player.continues -= 1;
     world.player.invincibleTimer = 2.0;
     gameActive = true;
+    touchControls.setGameplayVisible(true);
     music.start(getCurrentBpm(), world.level.theme);
   },
   onQuitToTitle: () => {
@@ -139,61 +168,73 @@ const menus = new Menus(container, sound, settings, {
     music.stop();
     hud.setVisible(false);
     onboarding.setVisible(false);
+    touchControls.setGameplayVisible(false);
     menus.showTitle();
   },
   onSettingsChanged: (newSettings) => {
-    applySettingsToSystems(newSettings, sound, rendererHD2D, cameraCtrl);
+    applySettingsToSystems(
+      newSettings,
+      sound,
+      rendererHD2D,
+      cameraCtrl,
+      haptics,
+      touchControls,
+      input
+    );
     worldView.reduceFlashes = newSettings.reduceFlashes;
   },
 });
 
-const input = new InputManager({
-  onToggleDebug: () => {
-    debugOverlay.toggle();
+const input = new InputManager(
+  {
+    onToggleDebug: () => {
+      debugOverlay.toggle();
+    },
+    onDebugClearWave: () => {
+      if (debugOverlay.enabled && gameActive) world.debugClearWave();
+    },
+    onDebugNextStage: () => {
+      if (debugOverlay.enabled && gameActive && !isBossRush) {
+        const next = (stageIndex + 1) % CAMPAIGN.length;
+        loadCampaignStage(next, currentDifficulty, world.score);
+      }
+    },
+    onDebugFillSpecial: () => {
+      if (debugOverlay.enabled && gameActive) {
+        world.player.specialEnergy = BALANCE.CAP.MAX_SPECIAL;
+      }
+    },
+    onDebugToggleInvincible: () => {
+      if (debugOverlay.enabled && gameActive) {
+        world.debugInvincible = !world.debugInvincible;
+      }
+    },
+    onDialogueAdvance: () => {
+      if (dialogue.active) {
+        sound.unlock();
+        dialogue.advance();
+      }
+    },
+    onDialogueSkip: () => {
+      if (dialogue.active) {
+        dialogue.skip();
+      }
+    },
+    onTogglePause: togglePauseAction,
   },
-  onDebugClearWave: () => {
-    if (debugOverlay.enabled && gameActive) world.debugClearWave();
-  },
-  onDebugNextStage: () => {
-    if (debugOverlay.enabled && gameActive && !isBossRush) {
-      const next = (stageIndex + 1) % CAMPAIGN.length;
-      loadCampaignStage(next, currentDifficulty, world.score);
-    }
-  },
-  onDebugFillSpecial: () => {
-    if (debugOverlay.enabled && gameActive) {
-      world.player.specialEnergy = BALANCE.CAP.MAX_SPECIAL;
-    }
-  },
-  onDebugToggleInvincible: () => {
-    if (debugOverlay.enabled && gameActive) {
-      world.debugInvincible = !world.debugInvincible;
-    }
-  },
-  onDialogueAdvance: () => {
-    if (dialogue.active) {
-      sound.unlock();
-      dialogue.advance();
-    }
-  },
-  onDialogueSkip: () => {
-    if (dialogue.active) {
-      dialogue.skip();
-    }
-  },
-  onTogglePause: () => {
-    if (dialogue.active) return;
-    if (menus.mode === 'PLAYING' && gameActive) {
-      gameActive = false;
-      music.stop();
-      menus.showPause();
-    } else if (menus.mode === 'PAUSE') {
-      menus.hide();
-      gameActive = true;
-      music.start(getCurrentBpm(), world.level.theme);
-    }
-  },
-});
+  settings.keyBindings
+);
+
+input.setTouchState(touchControls.state);
+applySettingsToSystems(
+  settings,
+  sound,
+  rendererHD2D,
+  cameraCtrl,
+  haptics,
+  touchControls,
+  input
+);
 
 function processWorldEvents(): void {
   const events = world.consumeEvents();
@@ -206,11 +247,13 @@ function processWorldEvents(): void {
         break;
       case 'guard_break':
         sound.playSfx('guard_break');
+        haptics.trigger('medium');
         particles.spawnBurst(ev.x, ev.y, ev.z, 0xf97316, 14, 6);
         hud.spawnFloatingLabel(ev.label ?? 'GUARD BREAK!', 'gold');
         break;
       case 'explosion':
         sound.playSfx('explosion');
+        haptics.trigger('heavy');
         particles.spawnBurst(ev.x, ev.y, ev.z, 0xf97316, 20, 8);
         particles.spawnBurst(ev.x, ev.y, ev.z, 0xfde047, 10, 6);
         hud.spawnFloatingLabel('BOOM!', 'red');
@@ -263,6 +306,7 @@ function processWorldEvents(): void {
         break;
       case 'parry':
         sound.playSfx('parry');
+        haptics.trigger('heavy');
         particles.spawnBurst(ev.x, ev.y, ev.z, 0xfde047, 14, 6);
         hud.spawnFloatingLabel('PARRY!', 'gold');
         break;
@@ -284,6 +328,7 @@ function processWorldEvents(): void {
         break;
       case 'charging_star':
         sound.playSfx('charging_star');
+        haptics.trigger('heavy');
         hud.spawnFloatingLabel('CHARGING STAR!', 'cyan');
         break;
       case 'domino':
@@ -297,11 +342,13 @@ function processWorldEvents(): void {
         break;
       case 'player_hurt':
         sound.playSfx('hurt');
+        haptics.trigger('light');
         particles.spawnBurst(ev.x, ev.y, ev.z, 0xef4444, 8);
         break;
       case 'stage_clear': {
         gameActive = false;
         music.stop();
+        touchControls.setGameplayVisible(false);
         const rank = computeStageRank(
           world.elapsedTime,
           world.damageTaken,
@@ -340,6 +387,7 @@ const loop = new GameLoop(
     if (!world.player.alive && menus.mode === 'PLAYING') {
       gameActive = false;
       music.stop();
+      touchControls.setGameplayVisible(false);
       menus.showGameOver(world.player.continues, world.score);
     }
   },
@@ -363,6 +411,9 @@ const loop = new GameLoop(
 
     if (gameActive && !dialogue.active) {
       hud.update(world, cameraCtrl.currentX, frameDt);
+      touchControls.setSpecialReady(
+        world.player.specialEnergy >= BALANCE.CAP.MAX_SPECIAL
+      );
       if (!isBossRush && stageIndex === 0) {
         onboarding.update(world, input.activeDevice);
       }

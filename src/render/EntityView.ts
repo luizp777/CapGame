@@ -1,12 +1,22 @@
 import * as THREE from 'three';
 import { AssetLoader } from '../assets/AssetLoader';
-import { CapPose, EnemyPose } from '../assets/PixelSpriteGen';
+import { RigTextureCache } from '../assets/RigTextures';
 import { EnergyProjectile } from '../sim/EnergyProjectile';
 import { GameWorld } from '../sim/GameWorld';
 import { ShieldProjectile } from '../sim/ShieldProjectile';
 import { CaptainAmerica } from '../sim/entities/CaptainAmerica';
 import { HydraEnemy } from '../sim/entities/HydraEnemies';
 import { RedSkullBoss } from '../sim/entities/RedSkullBoss';
+import {
+  CharacterRig,
+  animateCaptainRig,
+  animateEnemyRig,
+  animateRedSkullRig,
+  createCaptainRig,
+  createHydraRig,
+  createRedSkullRig,
+  createShieldDisk3D,
+} from './CharacterRig3D';
 import { ParticleSystem } from './ParticleSystem';
 
 function createExclamationTexture(): THREE.CanvasTexture {
@@ -25,27 +35,38 @@ function createExclamationTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function setRigFlash(rig: CharacterRig, hex: number, intensity: number): void {
+  for (const mat of rig.materials) {
+    if (mat.emissiveIntensity > 1.8 && intensity === 0) continue; // preserva visores/tesseract
+    if (intensity > 0) {
+      mat.emissive.setHex(hex);
+      mat.emissiveIntensity = intensity;
+    } else if (mat.emissiveIntensity <= 1.5) {
+      mat.emissive.setHex(0x000000);
+      mat.emissiveIntensity = 0;
+    }
+  }
+}
+
 /**
- * Gerencia todas as views 3D das entidades (Capitão, Escudo, Inimigos, Caixas, Pickups e Projéteis).
+ * Gerencia todas as views 3D articuladas (Rigs Low-Poly PBR) e props do mundo.
  */
 export class WorldView {
   private readonly scene: THREE.Scene;
   private readonly assets: AssetLoader;
+  private readonly rigTextures = new RigTextureCache();
 
-  // Player & Shield
+  // Player & Shield 3D
   private readonly capGroup = new THREE.Group();
-  private readonly capSprite: THREE.Mesh;
-  private readonly capMat: THREE.MeshStandardMaterial;
+  private readonly capRig: CharacterRig;
   private readonly capShadow: THREE.Mesh;
-  private readonly shieldMesh: THREE.Mesh;
+  private readonly shield3D: THREE.Group;
 
-  // Pools/Maps de entidades
   private enemyViews = new Map<
     string,
     {
       group: THREE.Group;
-      sprite: THREE.Mesh;
-      mat: THREE.MeshStandardMaterial;
+      rig: CharacterRig;
       shadow: THREE.Mesh;
       alert: THREE.Mesh;
     }
@@ -57,23 +78,20 @@ export class WorldView {
   private beamViews = new Map<string, { strip: THREE.Mesh; mat: THREE.MeshBasicMaterial }>();
   private redSkullView: {
     group: THREE.Group;
-    sprite: THREE.Mesh;
-    mat: THREE.MeshStandardMaterial;
+    rig: CharacterRig;
     shadow: THREE.Mesh;
     alert: THREE.Mesh;
     light: THREE.PointLight;
   } | null = null;
 
-  private readonly spriteGeo = new THREE.PlaneGeometry(1.75, 1.75);
-  private readonly largeSpriteGeo = new THREE.PlaneGeometry(2.35, 2.35);
-  private readonly shadowGeo = new THREE.CircleGeometry(0.45, 16);
+  private readonly shadowGeo = new THREE.CircleGeometry(0.46, 16);
   private readonly shadowMat = new THREE.MeshBasicMaterial({
     color: 0x000000,
     transparent: true,
     opacity: 0.42,
     depthWrite: false,
   });
-  private readonly alertGeo = new THREE.PlaneGeometry(0.55, 0.55);
+  private readonly alertGeo = new THREE.PlaneGeometry(0.5, 0.5);
   private readonly alertMat = new THREE.MeshBasicMaterial({
     map: createExclamationTexture(),
     alphaTest: 0.5,
@@ -96,42 +114,18 @@ export class WorldView {
     this.scene = scene;
     this.assets = assets;
 
-    const initialTex = assets.getCapTexture('idle', true);
-    this.capMat = new THREE.MeshStandardMaterial({
-      map: initialTex,
-      alphaTest: 0.5,
-      side: THREE.DoubleSide,
-      roughness: 0.85,
-      metalness: 0.1,
-    });
-    this.capSprite = new THREE.Mesh(this.spriteGeo, this.capMat);
-    this.capSprite.position.y = 0.875;
-    this.capSprite.castShadow = true;
-    this.capSprite.customDepthMaterial = new THREE.MeshDepthMaterial({
-      depthPacking: THREE.RGBADepthPacking,
-      map: initialTex,
-      alphaTest: 0.5,
-    });
-
+    this.capRig = createCaptainRig(this.rigTextures);
     this.capShadow = new THREE.Mesh(this.shadowGeo, this.shadowMat);
     this.capShadow.rotation.x = -Math.PI / 2;
     this.capShadow.position.y = 0.015;
-
-    this.capGroup.add(this.capSprite, this.capShadow);
+    this.capGroup.add(this.capRig.root, this.capShadow);
     scene.add(this.capGroup);
 
-    const shieldGeo = new THREE.PlaneGeometry(0.95, 0.95);
-    const shieldMat = new THREE.MeshStandardMaterial({
-      map: assets.getShieldProjectileTexture(),
-      alphaTest: 0.5,
-      side: THREE.DoubleSide,
-      emissive: new THREE.Color(0x1d4ed8),
-      emissiveIntensity: 0.35,
-    });
-    this.shieldMesh = new THREE.Mesh(shieldGeo, shieldMat);
-    this.shieldMesh.castShadow = true;
-    this.shieldMesh.visible = false;
-    scene.add(this.shieldMesh);
+    // Disco 3D do escudo arremessado
+    this.shield3D = createShieldDisk3D(this.rigTextures, 0.44);
+    this.shield3D.rotation.x = Math.PI / 2;
+    this.shield3D.visible = false;
+    scene.add(this.shield3D);
 
     this.crateMat = new THREE.MeshStandardMaterial({
       map: assets.getTileTexture('hydra_crate'),
@@ -162,84 +156,34 @@ export class WorldView {
     particles: ParticleSystem
   ): void {
     this.capGroup.position.set(cap.x, 0, cap.z);
-    this.capSprite.position.y = 0.875 + cap.y;
+    this.capRig.root.position.y = cap.y;
     const shadowScale = Math.max(0.45, 1 - cap.y * 0.18);
     this.capShadow.scale.set(shadowScale, shadowScale, 1);
-    this.capSprite.scale.x = cap.facing;
 
-    // Piscada de i-frames
     if (cap.invincibleTimer > 0 && cap.fsmState !== 'CHARGING_STAR') {
-      this.capSprite.visible = Math.floor(cap.animTime * 20) % 2 === 0;
+      this.capRig.root.visible = Math.floor(cap.animTime * 20) % 2 === 0;
     } else {
-      this.capSprite.visible = true;
+      this.capRig.root.visible = true;
     }
 
-    // Flash de dano ou brilho de Charging Star / Parry
     if (cap.flashTimer > 0 && !this.reduceFlashes) {
-      this.capMat.emissive.setHex(0xffffff);
-      this.capMat.emissiveIntensity = 1.4;
+      setRigFlash(this.capRig, 0xffffff, 1.2);
     } else if (cap.fsmState === 'CHARGING_STAR') {
-      this.capMat.emissive.setHex(0x38bdf8);
-      this.capMat.emissiveIntensity = 1.2;
+      setRigFlash(this.capRig, 0x38bdf8, 1.0);
       particles.spawnTricolorTrail(cap.x - cap.facing * 0.4, cap.y + 0.8, cap.z);
     } else if (cap.fsmState === 'PARRY_FLASH') {
-      this.capMat.emissive.setHex(0xfde047);
-      this.capMat.emissiveIntensity = 1.5;
+      setRigFlash(this.capRig, 0xfde047, 1.4);
     } else {
-      this.capMat.emissive.setHex(0x000000);
-      this.capMat.emissiveIntensity = 0;
+      setRigFlash(this.capRig, 0x000000, 0);
     }
 
-    const pose = this.resolveCapPose(cap);
-    const tex = this.assets.getCapTexture(pose, cap.hasShield);
-    if (this.capMat.map !== tex) {
-      this.capMat.map = tex;
-      this.capMat.needsUpdate = true;
-      if (this.capSprite.customDepthMaterial instanceof THREE.MeshDepthMaterial) {
-        this.capSprite.customDepthMaterial.map = tex;
-        this.capSprite.customDepthMaterial.needsUpdate = true;
-      }
-    }
+    animateCaptainRig(this.capRig, cap);
 
-    this.shieldMesh.visible = shield.active;
+    this.shield3D.visible = shield.active;
     if (shield.active) {
-      this.shieldMesh.position.set(shield.x, shield.y, shield.z);
-      this.shieldMesh.rotation.z = shield.spinAngle;
+      this.shield3D.position.set(shield.x, shield.y, shield.z);
+      this.shield3D.rotation.y = shield.spinAngle;
       particles.spawnTricolorTrail(shield.x, shield.y, shield.z);
-    }
-  }
-
-  private resolveCapPose(cap: CaptainAmerica): CapPose {
-    switch (cap.fsmState) {
-      case 'WALK':
-        return Math.floor(cap.animTime * 9) % 2 === 0 ? 'walk1' : 'walk2';
-      case 'JUMP':
-        return 'jump';
-      case 'AIR_ATTACK':
-      case 'ATTACK_1':
-        return 'attack1';
-      case 'ATTACK_2':
-        return 'attack2';
-      case 'ATTACK_3':
-        return 'attack3';
-      case 'ATTACK_4':
-        return 'attack4';
-      case 'THROW_SHIELD':
-        return 'throw';
-      case 'GUARD':
-        return 'guard';
-      case 'PARRY_FLASH':
-        return 'parry';
-      case 'SHIELD_BASH':
-        return 'bash';
-      case 'CHARGING_STAR':
-        return 'charging';
-      case 'GRAB':
-        return 'grab';
-      case 'HURT':
-        return 'hurt';
-      default:
-        return 'idle';
     }
   }
 
@@ -249,7 +193,7 @@ export class WorldView {
     for (const [id, view] of this.enemyViews) {
       if (!activeIds.has(id)) {
         this.scene.remove(view.group);
-        view.mat.dispose();
+        for (const m of view.rig.materials) m.dispose();
         this.enemyViews.delete(id);
       }
     }
@@ -258,25 +202,8 @@ export class WorldView {
       let view = this.enemyViews.get(enemy.id);
       if (!view) {
         const group = new THREE.Group();
-        const tex = this.assets.getEnemyTexture(enemy.kind, 'idle');
-        const mat = new THREE.MeshStandardMaterial({
-          map: tex,
-          alphaTest: 0.5,
-          side: THREE.DoubleSide,
-          roughness: 0.85,
-        });
+        const rig = createHydraRig(enemy.kind, this.rigTextures);
         const isLarge = enemy.kind === 'heavy' || enemy.kind === 'subboss';
-        const sprite = new THREE.Mesh(
-          isLarge ? this.largeSpriteGeo : this.spriteGeo,
-          mat
-        );
-        sprite.position.y = isLarge ? 1.15 : 0.875;
-        sprite.castShadow = true;
-        sprite.customDepthMaterial = new THREE.MeshDepthMaterial({
-          depthPacking: THREE.RGBADepthPacking,
-          map: tex,
-          alphaTest: 0.5,
-        });
 
         const shadow = new THREE.Mesh(this.shadowGeo, this.shadowMat);
         shadow.rotation.x = -Math.PI / 2;
@@ -284,63 +211,115 @@ export class WorldView {
         if (isLarge) shadow.scale.set(1.35, 1.35, 1);
 
         const alert = new THREE.Mesh(this.alertGeo, this.alertMat);
-        alert.position.set(0, isLarge ? 2.35 : 1.95, 0.05);
+        alert.position.set(0, isLarge ? 2.45 : 1.95, 0.05);
         alert.visible = false;
 
-        group.add(sprite, shadow, alert);
+        group.add(rig.root, shadow, alert);
         this.scene.add(group);
-        view = { group, sprite, mat, shadow, alert };
+        view = { group, rig, shadow, alert };
         this.enemyViews.set(enemy.id, view);
       }
 
-      const isLarge = enemy.kind === 'heavy' || enemy.kind === 'subboss';
       view.group.position.set(enemy.x, 0, enemy.z);
-      view.sprite.position.y = (isLarge ? 1.15 : 0.875) + enemy.y;
-      view.sprite.scale.x = enemy.facing;
+      view.rig.root.position.y = enemy.y;
       view.alert.visible = enemy.isTelegraphing();
 
       if (enemy.flashTimer > 0 && !this.reduceFlashes) {
-        view.mat.emissive.setHex(0xffffff);
-        view.mat.emissiveIntensity = 1.3;
+        setRigFlash(view.rig, 0xffffff, 1.2);
       } else {
-        view.mat.emissive.setHex(0x000000);
-        view.mat.emissiveIntensity = 0;
+        setRigFlash(view.rig, 0x000000, 0);
       }
 
-      const pose = this.resolveEnemyPose(enemy);
-      const tex = this.assets.getEnemyTexture(enemy.kind, pose);
-      if (view.mat.map !== tex) {
-        view.mat.map = tex;
-        view.mat.needsUpdate = true;
-        if (view.sprite.customDepthMaterial instanceof THREE.MeshDepthMaterial) {
-          view.sprite.customDepthMaterial.map = tex;
-          view.sprite.customDepthMaterial.needsUpdate = true;
-        }
-      }
+      animateEnemyRig(view.rig, enemy);
     }
   }
 
-  private resolveEnemyPose(enemy: HydraEnemy): EnemyPose {
-    switch (enemy.fsmState) {
-      case 'APPROACH':
-        if (Math.abs(enemy.vx) > 0.1 || Math.abs(enemy.vz) > 0.1) {
-          return Math.floor(enemy.animTime * 8) % 2 === 0 ? 'walk1' : 'walk2';
-        }
-        return 'idle';
-      case 'WINDUP':
-        return 'windup';
-      case 'ATTACK':
-        return 'attack';
-      case 'HURT':
-      case 'STUNNED':
-      case 'AIRBORNE':
-      case 'THROWN':
-      case 'GRABBED':
-        return 'hurt';
-      case 'DOWNED':
-        return 'down';
-      default:
-        return 'idle';
+  private syncRedSkull(boss: RedSkullBoss | null): void {
+    if (!boss) {
+      if (this.redSkullView) {
+        this.scene.remove(this.redSkullView.group);
+        for (const m of this.redSkullView.rig.materials) m.dispose();
+        this.redSkullView = null;
+      }
+      return;
+    }
+
+    if (!this.redSkullView) {
+      const group = new THREE.Group();
+      const rig = createRedSkullRig(this.rigTextures);
+
+      const shadow = new THREE.Mesh(this.shadowGeo, this.shadowMat);
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.015;
+      shadow.scale.set(1.3, 1.3, 1);
+
+      const alert = new THREE.Mesh(this.alertGeo, this.alertMat);
+      alert.position.set(0, 2.35, 0.05);
+      alert.visible = false;
+
+      const light = new THREE.PointLight(0x38bdf8, 0, 8, 1.5);
+      light.position.set(0, 1.4, 0.5);
+
+      group.add(rig.root, shadow, alert, light);
+      this.scene.add(group);
+      this.redSkullView = { group, rig, shadow, alert, light };
+    }
+
+    const v = this.redSkullView;
+    v.group.position.set(boss.x, 0, boss.z);
+    v.rig.root.position.y = boss.y;
+    v.rig.root.visible = boss.fsmState !== 'TELEPORT_OUT';
+    v.alert.visible = boss.isTelegraphing();
+    v.light.intensity = boss.phase === 2 ? 4.5 : 0;
+
+    if (boss.flashTimer > 0 && !this.reduceFlashes) {
+      setRigFlash(v.rig, 0xffffff, 1.3);
+    } else if (boss.phase === 2) {
+      setRigFlash(v.rig, 0x0ea5e9, 0.22);
+    } else {
+      setRigFlash(v.rig, 0x000000, 0);
+    }
+
+    animateRedSkullRig(v.rig, boss);
+  }
+
+  private syncBeams(world: GameWorld): void {
+    const activeIds = new Set(world.beams.map((b) => b.id));
+    for (const [id, v] of this.beamViews) {
+      if (!activeIds.has(id)) {
+        this.scene.remove(v.strip);
+        v.strip.geometry.dispose();
+        v.mat.dispose();
+        this.beamViews.delete(id);
+      }
+    }
+
+    for (const b of world.beams) {
+      let v = this.beamViews.get(b.id);
+      if (!v) {
+        const width = b.xMax - b.xMin;
+        const geo = new THREE.PlaneGeometry(width, 1.1);
+        const mat = new THREE.MeshBasicMaterial({
+          color: 0xfacc15,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.65,
+        });
+        const strip = new THREE.Mesh(geo, mat);
+        strip.rotation.x = -Math.PI / 2;
+        strip.position.set((b.xMin + b.xMax) * 0.5, 0.04, b.z);
+        this.scene.add(strip);
+        v = { strip, mat };
+        this.beamViews.set(b.id, v);
+      }
+
+      if (b.phase === 'ACTIVE') {
+        v.mat.color.setHex(0x38bdf8);
+        v.mat.opacity = 0.95;
+      } else {
+        v.mat.color.setHex(0xfacc15);
+        v.mat.opacity = 0.6;
+      }
     }
   }
 
@@ -458,132 +437,10 @@ export class WorldView {
     }
   }
 
-  private syncRedSkull(boss: RedSkullBoss | null): void {
-    if (!boss) {
-      if (this.redSkullView) {
-        this.scene.remove(this.redSkullView.group);
-        this.redSkullView.mat.dispose();
-        this.redSkullView = null;
-      }
-      return;
-    }
-
-    if (!this.redSkullView) {
-      const group = new THREE.Group();
-      const tex = this.assets.getRedSkullTexture(boss.phase, 'idle');
-      const mat = new THREE.MeshStandardMaterial({
-        map: tex,
-        alphaTest: 0.5,
-        side: THREE.DoubleSide,
-        roughness: 0.8,
-      });
-      const sprite = new THREE.Mesh(this.largeSpriteGeo, mat);
-      sprite.position.y = 1.15;
-      sprite.castShadow = true;
-      sprite.customDepthMaterial = new THREE.MeshDepthMaterial({
-        depthPacking: THREE.RGBADepthPacking,
-        map: tex,
-        alphaTest: 0.5,
-      });
-
-      const shadow = new THREE.Mesh(this.shadowGeo, this.shadowMat);
-      shadow.rotation.x = -Math.PI / 2;
-      shadow.position.y = 0.015;
-      shadow.scale.set(1.3, 1.3, 1);
-
-      const alert = new THREE.Mesh(this.alertGeo, this.alertMat);
-      alert.position.set(0, 2.35, 0.05);
-      alert.visible = false;
-
-      const light = new THREE.PointLight(0x38bdf8, 0, 8, 1.5);
-      light.position.set(0, 1.4, 0.5);
-
-      group.add(sprite, shadow, alert, light);
-      this.scene.add(group);
-      this.redSkullView = { group, sprite, mat, shadow, alert, light };
-    }
-
-    const v = this.redSkullView;
-    v.group.position.set(boss.x, 0, boss.z);
-    v.sprite.position.y = 1.15 + boss.y;
-    v.sprite.scale.x = boss.facing;
-    v.sprite.visible = boss.fsmState !== 'TELEPORT_OUT';
-    v.alert.visible = boss.isTelegraphing();
-    v.light.intensity = boss.phase === 2 ? 4.5 : 0;
-
-    if (boss.flashTimer > 0 && !this.reduceFlashes) {
-      v.mat.emissive.setHex(0xffffff);
-      v.mat.emissiveIntensity = 1.4;
-    } else if (boss.phase === 2) {
-      v.mat.emissive.setHex(0x0ea5e9);
-      v.mat.emissiveIntensity = 0.25;
-    } else {
-      v.mat.emissive.setHex(0x000000);
-      v.mat.emissiveIntensity = 0;
-    }
-
-    let pose: 'idle' | 'walk' | 'attack' | 'cast' | 'stagger' | 'down' = 'idle';
-    if (boss.fsmState === 'DOWNED') pose = 'down';
-    else if (boss.fsmState === 'STAGGER' || boss.fsmState === 'HURT') pose = 'stagger';
-    else if (boss.fsmState === 'BEAM_CAST' || boss.fsmState === 'ORB_CHARGE' || boss.fsmState === 'PHASE_TRANSITION') pose = 'cast';
-    else if (boss.fsmState === 'MELEE_ATTACK' || boss.fsmState === 'LUGER_FIRE') pose = 'attack';
-    else if (Math.abs(boss.vx) > 0.1 || Math.abs(boss.vz) > 0.1) pose = 'walk';
-
-    const tex = this.assets.getRedSkullTexture(boss.phase, pose);
-    if (v.mat.map !== tex) {
-      v.mat.map = tex;
-      v.mat.needsUpdate = true;
-      if (v.sprite.customDepthMaterial instanceof THREE.MeshDepthMaterial) {
-        v.sprite.customDepthMaterial.map = tex;
-        v.sprite.customDepthMaterial.needsUpdate = true;
-      }
-    }
-  }
-
-  private syncBeams(world: GameWorld): void {
-    const activeIds = new Set(world.beams.map((b) => b.id));
-    for (const [id, v] of this.beamViews) {
-      if (!activeIds.has(id)) {
-        this.scene.remove(v.strip);
-        v.strip.geometry.dispose();
-        v.mat.dispose();
-        this.beamViews.delete(id);
-      }
-    }
-
-    for (const b of world.beams) {
-      let v = this.beamViews.get(b.id);
-      if (!v) {
-        const width = b.xMax - b.xMin;
-        const geo = new THREE.PlaneGeometry(width, 1.1);
-        const mat = new THREE.MeshBasicMaterial({
-          color: 0xfacc15,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0.65,
-        });
-        const strip = new THREE.Mesh(geo, mat);
-        strip.rotation.x = -Math.PI / 2;
-        strip.position.set((b.xMin + b.xMax) * 0.5, 0.04, b.z);
-        this.scene.add(strip);
-        v = { strip, mat };
-        this.beamViews.set(b.id, v);
-      }
-
-      if (b.phase === 'ACTIVE') {
-        v.mat.color.setHex(0x38bdf8);
-        v.mat.opacity = 0.95;
-      } else {
-        v.mat.color.setHex(0xfacc15);
-        v.mat.opacity = 0.6;
-      }
-    }
-  }
-
   public clearDynamicViews(): void {
     for (const [, v] of this.enemyViews) {
       this.scene.remove(v.group);
-      v.mat.dispose();
+      for (const m of v.rig.materials) m.dispose();
     }
     this.enemyViews.clear();
 
@@ -614,7 +471,7 @@ export class WorldView {
 
     if (this.redSkullView) {
       this.scene.remove(this.redSkullView.group);
-      this.redSkullView.mat.dispose();
+      for (const m of this.redSkullView.rig.materials) m.dispose();
       this.redSkullView = null;
     }
   }
