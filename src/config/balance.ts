@@ -1,0 +1,293 @@
+/**
+ * Fonte única de constantes de balanceamento, física 2.5D e frame data (60Hz).
+ */
+export const BALANCE = {
+  FIXED_DT: 1 / 60,
+
+  // Limites da faixa caminhável (eixo Z) e profundidade 2.5D
+  LANE_Z_MIN: -2.4,
+  LANE_Z_MAX: 2.4,
+  Z_TOLERANCE: 0.65,
+
+  // Capitão América
+  CAP: {
+    MAX_HP: 120,
+    MAX_SPECIAL: 100,
+    STARTING_LIVES: 3,
+    STARTING_CONTINUES: 2,
+    SPEED_X: 6.2,
+    SPEED_Z: 4.65,
+    JUMP_VELOCITY: 10.5,
+    GRAVITY: 28.0,
+    WIDTH: 0.9,
+    HEIGHT: 1.5,
+    COMBO_WINDOW_FRAMES: 24,
+    PARRY_WINDOW_FRAMES: 9, // 150ms a 60Hz
+    PARRY_SPECIAL_GAIN: 25,
+    GUARD_DAMAGE_MULT: 0.25,
+    BASH_SPEED: 13.5,
+    BASH_DURATION_FRAMES: 14,
+    BASH_COOLDOWN_FRAMES: 48, // 0.8s
+    CHARGING_STAR_SPEED: 11.5,
+    CHARGING_STAR_DURATION_FRAMES: 32,
+    GRAB_TRIGGER_DIST_X: 0.72,
+    GRAB_TRIGGER_DIST_Z: 0.45,
+    GRAB_MAX_KNEES: 2,
+    THROW_VELOCITY_X: 11.0,
+    INVINCIBLE_LIGHT_SEC: 0.4,
+    INVINCIBLE_WAKEUP_SEC: 1.0,
+    HURT_STUN_FRAMES: 14,
+  },
+
+  // Frame Data dos golpes do Capitão (60Hz)
+  ATTACKS: {
+    JAB: {
+      startupFrames: 4,
+      activeFrames: 5,
+      recoveryFrames: 9,
+      damage: 10,
+      reachX: 1.15,
+      heightY: 1.2,
+      knockbackX: 1.8,
+      knockupY: 0,
+      knockdown: false,
+      hitstopFrames: 3,
+    },
+    CROSS: {
+      startupFrames: 5,
+      activeFrames: 5,
+      recoveryFrames: 10,
+      damage: 14,
+      reachX: 1.25,
+      heightY: 1.2,
+      knockbackX: 2.2,
+      knockupY: 0,
+      knockdown: false,
+      hitstopFrames: 3,
+    },
+    SHIELD_STRIKE: {
+      startupFrames: 5,
+      activeFrames: 6,
+      recoveryFrames: 11,
+      damage: 18,
+      reachX: 1.4,
+      heightY: 1.3,
+      knockbackX: 3.2,
+      knockupY: 0,
+      knockdown: false,
+      hitstopFrames: 4,
+    },
+    UPPERCUT: {
+      startupFrames: 6,
+      activeFrames: 6,
+      recoveryFrames: 14,
+      damage: 24,
+      reachX: 1.35,
+      heightY: 1.5,
+      knockbackX: 4.5,
+      knockupY: 7.2, // lança o inimigo para permitir Juggle leve!
+      knockdown: true,
+      hitstopFrames: 5,
+    },
+    AIR_KICK: {
+      startupFrames: 3,
+      activeFrames: 14,
+      recoveryFrames: 6,
+      damage: 16,
+      reachX: 1.2,
+      heightY: 1.1,
+      knockbackX: 3.5,
+      knockupY: 0,
+      knockdown: false,
+      hitstopFrames: 4,
+    },
+    SHIELD_BASH: {
+      startupFrames: 2,
+      activeFrames: 12,
+      recoveryFrames: 6,
+      damage: 20,
+      reachX: 1.25,
+      heightY: 1.35,
+      knockbackX: 5.5,
+      knockupY: 0,
+      knockdown: false,
+      hitstopFrames: 4,
+    },
+    CHARGING_STAR: {
+      startupFrames: 3,
+      activeFrames: 28,
+      recoveryFrames: 8,
+      damage: 45,
+      reachX: 1.6,
+      heightY: 1.6,
+      knockbackX: 8.5,
+      knockupY: 5.0,
+      knockdown: true,
+      hitstopFrames: 6,
+    },
+    GRAB_KNEE: {
+      damage: 12,
+      hitstopFrames: 3,
+    },
+    GRAB_THROW: {
+      damage: 22,
+      dominoDamage: 18,
+      hitstopFrames: 5,
+    },
+  },
+
+  // Escudo Arremessado
+  SHIELD: {
+    SPEED: 14.5,
+    MAX_RANGE_X: 6.5,
+    RETURN_SPEED: 17.5,
+    CATCH_RADIUS: 0.7,
+    DAMAGE: 22,
+    JUGGLE_DAMAGE: 26,
+    RADIUS: 0.48,
+    MAX_RICOCHETS: 2, // 1º acerto + até 2 ricochetes = 3 alvos
+    RICOCHET_SEARCH_RADIUS: 5.5,
+    HITSTOP_FRAMES: 3,
+  },
+
+  // Projéteis de Energia da Hydra
+  ENERGY_SHOT: {
+    SPEED: 9.5,
+    REFLECT_SPEED: 15.0,
+    DAMAGE: 14,
+    REFLECT_DAMAGE: 32,
+    RADIUS: 0.28,
+  },
+
+  // Inimigos Fase 1 & Attack Tokens
+  ENEMIES: {
+    MAX_ATTACK_TOKENS: 2,
+    TROOPER: {
+      MAX_HP: 48,
+      SPEED_X: 3.1,
+      SPEED_Z: 2.3,
+      WIDTH: 0.85,
+      HEIGHT: 1.45,
+      ATTACK_DAMAGE: 10,
+      ATTACK_RANGE_X: 1.15,
+      WINDUP_FRAMES: 22,
+      ACTIVE_FRAMES: 6,
+      RECOVERY_FRAMES: 24,
+      SCORE: 100,
+    },
+    GUNNER: {
+      MAX_HP: 40,
+      SPEED_X: 2.6,
+      SPEED_Z: 2.2,
+      WIDTH: 0.85,
+      HEIGHT: 1.45,
+      PREFERRED_DIST_X: 5.5,
+      TELEGRAPH_FRAMES: 34, // janela visual (!) antes do tiro
+      RECOVERY_FRAMES: 48,
+      SCORE: 150,
+    },
+    SHOCK: {
+      MAX_HP: 65,
+      SPEED_X: 2.7,
+      SPEED_Z: 2.1,
+      WIDTH: 0.9,
+      HEIGHT: 1.5,
+      ATTACK_DAMAGE: 14,
+      ATTACK_RANGE_X: 1.2,
+      WINDUP_FRAMES: 24,
+      ACTIVE_FRAMES: 7,
+      RECOVERY_FRAMES: 26,
+      GUARD_BREAK_STUN_FRAMES: 70,
+      SCORE: 200,
+    },
+    HEAVY: {
+      MAX_HP: 110,
+      SPEED_X: 1.9,
+      SPEED_Z: 1.6,
+      WIDTH: 1.15,
+      HEIGHT: 1.85,
+      ATTACK_DAMAGE: 20,
+      ATTACK_RANGE_X: 1.45,
+      WINDUP_FRAMES: 36,
+      ACTIVE_FRAMES: 8,
+      RECOVERY_FRAMES: 32,
+      SCORE: 300,
+    },
+    SUBBOSS: {
+      MAX_HP: 260,
+      SPEED_X: 2.3,
+      SPEED_Z: 1.85,
+      WIDTH: 1.25,
+      HEIGHT: 1.95,
+      ATTACK_DAMAGE: 22,
+      AOE_RADIUS: 2.2,
+      WINDUP_FRAMES: 38,
+      ACTIVE_FRAMES: 10,
+      RECOVERY_FRAMES: 34,
+      GUARD_BREAK_STUN_FRAMES: 60,
+      SCORE: 1000,
+    },
+    RED_SKULL: {
+      MAX_HP: 420,
+      SPEED_X: 3.4,
+      SPEED_Z: 2.6,
+      WIDTH: 1.15,
+      HEIGHT: 1.85,
+      MELEE_DAMAGE: 16,
+      ORB_DAMAGE: 26,
+      BEAM_DAMAGE: 22,
+      BEAM_TELEGRAPH_SEC: 0.9,
+      BEAM_ACTIVE_SEC: 0.35,
+      STAGGER_FRAMES: 150, // 2.5s a 60Hz quando Orbe Carregado é devolvido por Parry
+      SCORE: 5000,
+    },
+  },
+
+  // Barris Explosivos & Perigos Ambientais
+  HAZARDS: {
+    BARREL_EXPLOSION_RADIUS: 2.8,
+    BARREL_DAMAGE: 42,
+    COIL_COOLDOWN_SEC: 4.0,
+    COIL_TELEGRAPH_SEC: 1.1,
+    COIL_ACTIVE_SEC: 0.55,
+    COIL_RADIUS: 1.35,
+    COIL_DAMAGE: 16,
+  },
+
+  // Pickups
+  PICKUPS: {
+    RATION_HEAL: 35,
+    BATTERY_SPECIAL: 45,
+    INTEL_SCORE: 300,
+  },
+
+  // Níveis de Dificuldade
+  DIFFICULTIES: {
+    recruit: {
+      label: 'Recruta',
+      playerMaxHpMult: 1.25,
+      enemyHpMult: 0.85,
+      enemyDamageMult: 0.75,
+      parryBonusFrames: 3,
+      scoreMult: 0.85,
+    },
+    avenger: {
+      label: 'Vingador',
+      playerMaxHpMult: 1.0,
+      enemyHpMult: 1.0,
+      enemyDamageMult: 1.0,
+      parryBonusFrames: 0,
+      scoreMult: 1.0,
+    },
+    super_soldier: {
+      label: 'Super-Soldado',
+      playerMaxHpMult: 1.0,
+      enemyHpMult: 1.2,
+      enemyDamageMult: 1.3,
+      parryBonusFrames: 0,
+      scoreMult: 1.25,
+    },
+  },
+} as const;
+
+export type DifficultyLevel = keyof typeof BALANCE.DIFFICULTIES;
