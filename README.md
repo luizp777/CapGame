@@ -24,8 +24,10 @@
   - **Defesa & Parry Perfeito** (janela de ~150ms) que anula dano, gera energia especial e **reflete projéteis de energia de volta ao atirador**.
   - **Shield Bash** (quebra escudos balísticos), **Agarrão & Arremesso em Dominó** e Especial **Charging Star**.
 - **Estética HD-2D (Three.js):**
-  - Viewport `16:9` fixa responsiva, `NearestFilter` nos sprites, sombras projetadas + sombra de contato circular, `PointLight` dinâmicas e `UnrealBloomPass` seletivo.
-  - Toggle de Qualidade Gráfica (*Alto* / *Baixo*) e opções de conforto visual (*Screen Shake* e *Reduzir Flashes*).
+  - Viewport `16:9` responsiva no desktop e layout **híbrido mobile** (*edge-to-edge* em Paisagem e modo console portátil em Retrato), `NearestFilter` nos sprites, sombras projetadas + sombra de contato circular, `PointLight` dinâmicas e `UnrealBloomPass` seletivo.
+  - Toggle de Qualidade Gráfica (*Alto* / *Baixo*, com perfil equilibrado automático no primeiro acesso mobile) e opções de conforto visual (*Screen Shake* e *Reduzir Flashes*).
+- **Controles Mobile & Touch:**
+  - Joystick flutuante com âncora visual (ou **D-Pad fixo de 8 direções** deslizável), arco ergonômico de botões com feedback de recarga/estado em tempo real (`ESCUDO`, `BASH`, `STAR`), ocultação automática durante diálogos e personalização de tamanho, opacidade e **Modo Canhoto** na aba *Controles & Mobile*.
 - **Áudio Chiptune & SFX Retro (Web Audio API):**
   - Sintetizador de efeitos sonoros (anel de Vibranium, Parry, plasma, explosões) e sequenciador musical dinâmico por fase.
 - **Rejogabilidade Arcade:**
@@ -97,8 +99,8 @@ src/
 ├── render/                # Cena Three.js, StageBuilder, EntityView, VFX e DebugOverlay3D
 ├── assets/                # AssetLoader unificado + PixelSpriteGen (32x32/48x48) + TileTextureGen
 ├── audio/                 # SoundManager e MusicSequencer (Web Audio API)
-├── engine/                # GameLoop (60Hz fixed timestep) e InputManager (Teclado + Gamepad)
-└── ui/                    # HUD, DialogueBox, OnboardingPrompts, Menus e Storage
+├── engine/                # GameLoop (60Hz fixed timestep) e InputManager (Teclado + Gamepad + Touch)
+└── ui/                    # HUD, DialogueBox, OnboardingPrompts, Menus, TouchControls, TouchMath e Storage
 tests/                     # Testes unitários Vitest cobrindo simulação e progressão
 ```
 

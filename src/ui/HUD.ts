@@ -183,7 +183,7 @@ export class HUD {
         this.targetNameEl.textContent = labelMap[target.kind] ?? 'HYDRA';
       }
       this.targetHpFill.style.width = `${Math.max(0, (target.hp / target.maxHp) * 100)}%`;
-      this.targetPanel.style.minWidth = boss ? '290px' : '180px';
+      this.targetPanel.classList.toggle('is-boss', Boolean(boss));
     } else {
       this.targetPanel.style.display = 'none';
     }

@@ -22,9 +22,12 @@ export class DialogueBox {
       <div class="hq-dialogue-box">
         <img class="hq-dialogue-portrait" id="hq-dlg-img" alt="Retrato" />
         <div class="hq-dialogue-body">
-          <div class="hq-dialogue-name" id="hq-dlg-name"></div>
+          <div class="hq-dialogue-header">
+            <div class="hq-dialogue-name" id="hq-dlg-name"></div>
+            <button class="hq-dialogue-skip" id="hq-dlg-skip" type="button">PULAR ⏭</button>
+          </div>
           <div class="hq-dialogue-text" id="hq-dlg-text"></div>
-          <div class="hq-dialogue-hint">[ESPAÇO / ENTER / A / CLIQUE] Continuar &nbsp;|&nbsp; [ESC] Pular</div>
+          <div class="hq-dialogue-hint">Toque para continuar &nbsp;|&nbsp; [ESPAÇO / ENTER]</div>
         </div>
       </div>
     `;
@@ -34,6 +37,10 @@ export class DialogueBox {
     this.nameEl = this.root.querySelector('#hq-dlg-name')!;
     this.textEl = this.root.querySelector('#hq-dlg-text')!;
 
+    this.root.querySelector('#hq-dlg-skip')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.skip();
+    });
     this.root.addEventListener('click', () => this.advance());
   }
 

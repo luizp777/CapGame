@@ -21,7 +21,7 @@ import { DialogueBox } from './ui/DialogueBox';
 import { HUD } from './ui/HUD';
 import { Menus, applySettingsToSystems } from './ui/Menus';
 import { OnboardingPrompts } from './ui/OnboardingPrompts';
-import { computeStageRank, loadSettings } from './ui/Storage';
+import { computeStageRank, isMobileViewport, loadSettings } from './ui/Storage';
 import { TouchControls } from './ui/TouchControls';
 
 const wrapper = document.getElementById('viewport-wrapper');
@@ -57,10 +57,10 @@ const worldView = new WorldView(rendererHD2D.scene, assets);
 const hud = new HUD(container);
 hud.setVisible(false);
 
-const onboarding = new OnboardingPrompts(container);
+const onboarding = new OnboardingPrompts(wrapper);
 onboarding.setVisible(false);
 
-const dialogue = new DialogueBox(container);
+const dialogue = new DialogueBox(wrapper);
 
 let gameActive = false;
 
@@ -123,7 +123,7 @@ const loadLevel = (
 
   const theme = level.theme;
   const bpm = theme === 'factory' ? 142 : theme === 'valkyrie' ? 148 : 136;
-  dialogue.start(level.introDialogue, () => {
+  startDialogueWithTouchLock(level.introDialogue, () => {
     music.start(bpm, theme);
   });
 };
@@ -133,7 +133,22 @@ const loadCampaignStage = (idx: number, difficulty: DifficultyLevel, carryScore 
   loadLevel(CAMPAIGN[idx], difficulty, carryScore, false);
 };
 
-const menus = new Menus(container, sound, settings, {
+function startDialogueWithTouchLock(
+  lines: LevelDefinition['introDialogue'],
+  onComplete: () => void
+): void {
+  if (lines.length === 0) {
+    onComplete();
+    return;
+  }
+  touchControls.setDialogueActive(true);
+  dialogue.start(lines, () => {
+    touchControls.setDialogueActive(false);
+    onComplete();
+  });
+}
+
+const menus = new Menus(wrapper, sound, settings, {
   onStartCampaign: (difficulty, startIdx = 0) => {
     loadCampaignStage(startIdx, difficulty, 0);
   },
@@ -226,6 +241,9 @@ const input = new InputManager(
 );
 
 input.setTouchState(touchControls.state);
+if (isMobileViewport() && settings.touchMode !== 'off') {
+  input.notifyTouchActive();
+}
 applySettingsToSystems(
   settings,
   sound,
@@ -266,7 +284,7 @@ function processWorldEvents(): void {
       case 'boss_intro':
         if (world.level.bossIntroDialogue) {
           music.stop();
-          dialogue.start(world.level.bossIntroDialogue, () => {
+          startDialogueWithTouchLock(world.level.bossIntroDialogue, () => {
             music.start(150, 'valkyrie');
           });
         }
@@ -277,7 +295,7 @@ function processWorldEvents(): void {
         hud.spawnFloatingLabel(ev.label ?? 'TESSERACT!', 'cyan');
         if (world.level.bossPhase2Dialogue) {
           music.stop();
-          dialogue.start(world.level.bossPhase2Dialogue, () => {
+          startDialogueWithTouchLock(world.level.bossPhase2Dialogue, () => {
             music.start(168, 'valkyrie');
           });
         } else {
@@ -411,9 +429,12 @@ const loop = new GameLoop(
 
     if (gameActive && !dialogue.active) {
       hud.update(world, cameraCtrl.currentX, frameDt);
-      touchControls.setSpecialReady(
-        world.player.specialEnergy >= BALANCE.CAP.MAX_SPECIAL
-      );
+      touchControls.updateStatus({
+        hasShield: world.player.hasShield,
+        bashCooldownRatio: world.player.bashCooldownFrames / BALANCE.CAP.BASH_COOLDOWN_FRAMES,
+        specialRatio: world.player.specialEnergy / BALANCE.CAP.MAX_SPECIAL,
+        specialReady: world.player.specialEnergy >= BALANCE.CAP.MAX_SPECIAL,
+      });
       if (!isBossRush && stageIndex === 0) {
         onboarding.update(world, input.activeDevice);
       }

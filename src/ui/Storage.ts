@@ -2,7 +2,7 @@ import { DifficultyLevel } from '../config/balance';
 import { cloneKeyBindings, DEFAULT_KEY_BINDINGS, KeyBindings } from '../engine/InputBuffer';
 import { ShakeMode } from '../render/CameraController';
 import { GraphicsQuality } from '../render/RendererHD2D';
-import { TouchMode } from './TouchControls';
+import { TouchControlStyle, TouchMode } from './TouchControls';
 
 export type RankGrade = 'S' | 'A' | 'B' | 'C';
 
@@ -17,6 +17,10 @@ export interface UserSettings {
   difficulty: DifficultyLevel;
   hapticsEnabled: boolean;
   touchMode: TouchMode;
+  touchStyle: TouchControlStyle;
+  touchScale: number;
+  touchOpacity: number;
+  touchLeftHanded: boolean;
   keyBindings: KeyBindings;
 }
 
@@ -47,17 +51,35 @@ export const DEFAULT_SETTINGS: UserSettings = {
   difficulty: 'avenger',
   hapticsEnabled: true,
   touchMode: 'auto',
+  touchStyle: 'joystick',
+  touchScale: 1.0,
+  touchOpacity: 0.78,
+  touchLeftHanded: false,
   keyBindings: cloneKeyBindings(DEFAULT_KEY_BINDINGS),
 };
 
+/** Detecta se o ambiente atual é um dispositivo mobile/touch de tela compacta. */
+export function isMobileViewport(): boolean {
+  if (typeof window === 'undefined') return false;
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  const smallScreen = Math.min(window.innerWidth, window.innerHeight) <= 900;
+  return coarse || (hasTouch && smallScreen);
+}
+
 /** Carrega as configurações de áudio, qualidade e conforto visual do `localStorage`. */
 export function loadSettings(): UserSettings {
+  const mobileDefaultQuality: GraphicsQuality = isMobileViewport() ? 'low' : 'high';
+  const baseDefaults: UserSettings = {
+    ...DEFAULT_SETTINGS,
+    quality: mobileDefaultQuality,
+  };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return { ...DEFAULT_SETTINGS };
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    if (!raw) return baseDefaults;
+    return { ...baseDefaults, ...JSON.parse(raw) };
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return baseDefaults;
   }
 }
 

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { isMobileViewport } from '../ui/Storage';
 
 export type GraphicsQuality = 'high' | 'low';
 
@@ -16,6 +17,8 @@ export class RendererHD2D {
   private readonly bloomPass: UnrealBloomPass;
   private readonly dirLight: THREE.DirectionalLight;
   private readonly container: HTMLElement;
+  private readonly resizeObserver?: ResizeObserver;
+  private orientationTimer: number | null = null;
   public quality: GraphicsQuality = 'high';
 
   constructor(container: HTMLElement) {
@@ -32,9 +35,11 @@ export class RendererHD2D {
     this.camera.position.set(0, 5.4, 13.5);
     this.camera.lookAt(0, 1.0, 0);
 
+    const maxDpr = isMobileViewport() ? 1.5 : 2;
+
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.renderer.setSize(width, height);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -73,6 +78,11 @@ export class RendererHD2D {
     this.composer.addPass(this.bloomPass);
 
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('orientationchange', this.handleOrientationResize);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.handleResize());
+      this.resizeObserver.observe(this.container);
+    }
   }
 
   public setQuality(quality: GraphicsQuality): void {
@@ -96,17 +106,35 @@ export class RendererHD2D {
     }
   }
 
+  private handleOrientationResize = (): void => {
+    if (this.orientationTimer !== null) {
+      window.clearTimeout(this.orientationTimer);
+    }
+    this.orientationTimer = window.setTimeout(() => {
+      this.orientationTimer = null;
+      this.handleResize();
+    }, 120);
+  };
+
   private handleResize = (): void => {
-    const width = this.container.clientWidth || 1280;
-    const height = this.container.clientHeight || 720;
+    const width = this.container.clientWidth;
+    const height = this.container.clientHeight;
+    if (!width || !height) return;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
     this.composer.setSize(width, height);
+    this.bloomPass.setSize(width, height);
   };
 
   public dispose(): void {
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('orientationchange', this.handleOrientationResize);
+    if (this.orientationTimer !== null) {
+      window.clearTimeout(this.orientationTimer);
+      this.orientationTimer = null;
+    }
+    this.resizeObserver?.disconnect();
     this.composer.dispose();
     this.renderer.dispose();
   }

@@ -19,7 +19,7 @@ import {
   saveSettings,
   saveStageProgress,
 } from './Storage';
-import { TouchControls, TouchMode } from './TouchControls';
+import { TouchControlStyle, TouchControls, TouchMode } from './TouchControls';
 
 export type ScreenMode = 'TITLE' | 'PLAYING' | 'PAUSE' | 'GAMEOVER' | 'STAGE_CLEAR' | 'VICTORY';
 
@@ -309,6 +309,22 @@ export class Menus {
               <option value="off" ${this.settings.touchMode === 'off' ? 'selected' : ''}>Desligado</option>
             </select>
           </label>
+          <label>Movimento Touch:
+            <select id="opt-touch-style">
+              <option value="joystick" ${this.settings.touchStyle === 'joystick' ? 'selected' : ''}>Joystick Flutuante</option>
+              <option value="dpad" ${this.settings.touchStyle === 'dpad' ? 'selected' : ''}>D-Pad Fixo (8 dir.)</option>
+            </select>
+          </label>
+          <label>Tamanho Botões (<span id="lbl-tscale">${Math.round(this.settings.touchScale * 100)}%</span>):
+            <input type="range" id="opt-touch-scale" min="0.8" max="1.25" step="0.05" value="${this.settings.touchScale}"/>
+          </label>
+          <label>Opacidade Paisagem (<span id="lbl-topac">${Math.round(this.settings.touchOpacity * 100)}%</span>):
+            <input type="range" id="opt-touch-opacity" min="0.35" max="1" step="0.05" value="${this.settings.touchOpacity}"/>
+          </label>
+          <label class="hq-check">
+            <input type="checkbox" id="opt-touch-left" ${this.settings.touchLeftHanded ? 'checked' : ''}/>
+            Modo Canhoto (Inverter Lados)
+          </label>
           <label class="hq-check">
             <input type="checkbox" id="opt-haptics" ${this.settings.hapticsEnabled ? 'checked' : ''}/>
             Vibração Haptica (Gamepad / Mobile)
@@ -321,6 +337,28 @@ export class Menus {
 
       body.querySelector('#opt-touch')?.addEventListener('change', (e) => {
         this.settings.touchMode = (e.target as HTMLSelectElement).value as TouchMode;
+        this.applyAndSave();
+      });
+      body.querySelector('#opt-touch-style')?.addEventListener('change', (e) => {
+        this.settings.touchStyle = (e.target as HTMLSelectElement).value as TouchControlStyle;
+        this.applyAndSave();
+      });
+      body.querySelector('#opt-touch-scale')?.addEventListener('input', (e) => {
+        const val = Number((e.target as HTMLInputElement).value);
+        this.settings.touchScale = val;
+        const lbl = body.querySelector('#lbl-tscale');
+        if (lbl) lbl.textContent = `${Math.round(val * 100)}%`;
+        this.applyAndSave();
+      });
+      body.querySelector('#opt-touch-opacity')?.addEventListener('input', (e) => {
+        const val = Number((e.target as HTMLInputElement).value);
+        this.settings.touchOpacity = val;
+        const lbl = body.querySelector('#lbl-topac');
+        if (lbl) lbl.textContent = `${Math.round(val * 100)}%`;
+        this.applyAndSave();
+      });
+      body.querySelector('#opt-touch-left')?.addEventListener('change', (e) => {
+        this.settings.touchLeftHanded = (e.target as HTMLInputElement).checked;
         this.applyAndSave();
       });
       body.querySelector('#opt-haptics')?.addEventListener('change', (e) => {
@@ -507,6 +545,14 @@ export function applySettingsToSystems(
   renderer.setQuality(settings.quality);
   cam.shakeMode = settings.shakeMode;
   if (haptics) haptics.enabled = settings.hapticsEnabled;
-  if (touch) touch.setMode(settings.touchMode);
+  if (touch) {
+    touch.setMode(settings.touchMode);
+    touch.applyConfig({
+      style: settings.touchStyle,
+      scale: settings.touchScale,
+      opacity: settings.touchOpacity,
+      leftHanded: settings.touchLeftHanded,
+    });
+  }
   if (input) input.bindings = settings.keyBindings;
 }
